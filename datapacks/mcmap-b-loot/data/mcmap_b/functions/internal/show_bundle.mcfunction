@@ -1,0 +1,5 @@
+summon minecraft:item_display ~ ~ ~ {Tags:["mcb_loot","mcb_extra"],CustomName:'{"text":"mcmap:loot_extra"}',width:1.5f,height:1.0f,view_range:0.25f,item_display:"ground",transformation:{translation:[0.27f,0.02f,0.0f],left_rotation:[0.7071068f,0.0f,0.0f,0.7071068f],scale:[0.85f,0.85f,0.85f],right_rotation:[0.0f,0.0f,0.0f,1.0f]}}
+execute as @e[type=minecraft:item_display,tag=mcb_extra,distance=..0.035,sort=nearest,limit=1] run mcmap loot pair
+execute if data entity @e[type=minecraft:item_display,tag=mcb_extra,distance=..0.35,sort=nearest,limit=1] item{id:"tacz:ammo"} run summon minecraft:interaction ~ ~ ~ {width:0.95f,height:0.55f,response:1b,Tags:["mcb_pickup","mcb_bundle"]}
+execute if entity @e[type=minecraft:interaction,tag=mcb_bundle,distance=..0.02,sort=nearest,limit=1] run scoreboard players add $spawned mcb_test 1
+execute unless entity @e[type=minecraft:interaction,tag=mcb_bundle,distance=..0.02,sort=nearest,limit=1] run kill @e[type=minecraft:item_display,tag=mcb_extra,distance=..0.35,sort=nearest,limit=1]

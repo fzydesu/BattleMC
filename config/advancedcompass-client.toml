@@ -1,0 +1,7 @@
+[advancedcompass]
+showMode = "ALWAYS_ON"
+showEntities = false
+showPlayers = false
+hideBehindBlocks = true
+autoDeathWaypoint = false
+moveBossbar = true

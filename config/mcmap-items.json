@@ -1,0 +1,70 @@
+{
+  "chest_armor": {
+    "chance_percent": 25,
+    "tier_weights": { "leather": 45, "chainmail": 30, "iron": 20, "diamond": 5 }
+  },
+  "index/consumable": {
+    "lrtactical:blood_pack": {
+      "data": { "heal": 40.0, "use_duration": 93, "cooldown": 80, "stack_size": 2 }
+    },
+    "ciblr:stimshot_health": {
+      "data": { "heal": 30.0, "use_duration": 28, "cooldown": 100 }
+    },
+    "ciblr:stimshot_speed": {
+      "data": {
+        "use_duration": 28,
+        "cooldown": 200,
+        "effects": [{ "id": "minecraft:speed", "duration": 200, "amplifier": 1, "chance": 1.0 }]
+      }
+    },
+    "ciblr:stimshot_steelbody": {
+      "data": {
+        "use_duration": 28,
+        "cooldown": 300,
+        "effects": [
+          { "id": "minecraft:resistance", "duration": 300, "amplifier": 2, "chance": 1.0 },
+          { "id": "minecraft:absorption", "duration": 300, "amplifier": 3, "chance": 1.0 }
+        ]
+      }
+    },
+    "ciblr:stimshot_abyssaleye": {
+      "data": {
+        "use_duration": 28,
+        "cooldown": 250,
+        "effects": [
+          { "id": "minecraft:night_vision", "duration": 12000, "amplifier": 1, "chance": 1.0 },
+          { "id": "minecraft:water_breathing", "duration": 12000, "amplifier": 0, "chance": 1.0 }
+        ]
+      }
+    }
+  },
+  "index/throwable": {
+    "lrtactical:flash_grenade": {
+      "data": { "stack_size": 3, "cooldown": 40, "stun": { "radius": 32 } }
+    },
+    "lrtactical:m67": {
+      "data": { "stack_size": 6, "cooldown": 40, "explode": { "damage": 35.0, "radius": 5.5, "destroy_blocks": false } }
+    },
+    "lrtactical:smoke_grenade": {
+      "data": { "stack_size": 2, "cooldown": 40, "entity": { "life_time": 600 } }
+    }
+  },
+  "index/melee": {
+    "ciblr:katana": { "data": { "attributes": { "generic.attack_damage": 19 } } },
+    "ciblr:batons": {},
+    "ciblr:191_bayonet": {},
+    "ciblr:81_bayonet": {},
+    "ciblr:95_bayonet": {}
+  },
+  "data/guns": {
+    "tacz:m4a1_data": { "ammo_amount": 30, "rpm": 800 }
+  },
+  "index/guns": {},
+  "index/ammo": {
+    "tacz:556x45": { "stack_size": 60 }
+  },
+  "data/attachments": {
+    "tacz:sight_srs_02_data": { "weight": 0.8 }
+  },
+  "index/attachments": {}
+}

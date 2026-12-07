@@ -1,0 +1,2 @@
+scoreboard objectives add mcb_test dummy
+scoreboard objectives add mcb_place_click minecraft.used:minecraft.warped_fungus_on_a_stick

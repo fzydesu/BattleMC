@@ -1,0 +1,58 @@
+{
+  "type": "minecraft:generic",
+  "pools": [
+    {
+      "rolls": 1,
+      "entries": [
+        {
+          "type": "minecraft:item",
+          "name": "minecraft:paper",
+          "weight": 366,
+          "functions": [
+            {
+              "function": "minecraft:set_nbt",
+              "tag": "{McmapKind:\"gun\"}"
+            }
+          ]
+        },
+        {
+          "type": "minecraft:item",
+          "name": "minecraft:paper",
+          "weight": 199,
+          "functions": [
+            {
+              "function": "minecraft:set_nbt",
+              "tag": "{McmapKind:\"ammo\"}"
+            }
+          ]
+        },
+        {
+          "type": "minecraft:item",
+          "name": "minecraft:paper",
+          "weight": 100,
+          "functions": [
+            {
+              "function": "minecraft:set_nbt",
+              "tag": "{McmapKind:\"heal\"}"
+            }
+          ]
+        },
+        {
+          "type": "minecraft:item",
+          "name": "minecraft:paper",
+          "weight": 35,
+          "functions": [
+            {
+              "function": "minecraft:set_nbt",
+              "tag": "{McmapKind:\"attachment\"}"
+            }
+          ]
+        },
+        {
+          "type": "minecraft:empty",
+          "weight": 300
+        }
+      ]
+    }
+  ]
+}

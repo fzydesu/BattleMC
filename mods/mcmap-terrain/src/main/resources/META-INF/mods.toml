@@ -1,0 +1,24 @@
+modLoader="javafml"
+loaderVersion="[47,)"
+license="MIT"
+
+[[mods]]
+modId="mcmap_terrain"
+version="${file.jarVersion}"
+displayName="BattleMC"
+description='''Team battle royale with arena restoration, loot, a shrinking play zone and team voice.'''
+displayTest="IGNORE_SERVER_VERSION"
+
+[[dependencies.mcmap_terrain]]
+modId="forge"
+mandatory=true
+versionRange="[47,)"
+ordering="NONE"
+side="BOTH"
+
+[[dependencies.mcmap_terrain]]
+modId="minecraft"
+mandatory=true
+versionRange="[1.20.1]"
+ordering="NONE"
+side="BOTH"

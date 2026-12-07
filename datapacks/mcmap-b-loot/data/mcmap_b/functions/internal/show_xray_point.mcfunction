@@ -1,0 +1,2 @@
+summon minecraft:text_display ~ ~0.65 ~ {Tags:["mcb_xray"],billboard:"center",see_through:1b,background:0,default_background:0b,brightness:{block:15,sky:15},view_range:4.0f,transformation:{translation:[0.0f,0.0f,0.0f],left_rotation:[0.0f,0.0f,0.0f,1.0f],scale:[1.75f,1.75f,1.75f],right_rotation:[0.0f,0.0f,0.0f,1.0f]}}
+execute positioned ~ ~0.65 ~ run data modify entity @e[type=minecraft:text_display,tag=mcb_xray,distance=..0.04,sort=nearest,limit=1] text set from storage mcmap:messages point_xray_marker

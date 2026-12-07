@@ -1,0 +1,1 @@
+mcmap loot pickup
