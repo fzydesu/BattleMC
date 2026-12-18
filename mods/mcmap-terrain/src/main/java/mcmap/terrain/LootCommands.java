@@ -106,7 +106,7 @@ final class LootCommands {
         if (!(source.getEntity() instanceof Display.ItemDisplay display) || !display.getTags().contains("mcb_main")) {
             return 0;
         }
-        ItemStack stack = ArenaLoot.get(source.getLevel()).roll(source.getLevel().getRandom());
+        ItemStack stack = ArenaTerrain.get(source.getLevel()).loot(source.getLevel()).roll(source.getLevel().getRandom());
         return display.getSlot(0).set(stack) && !stack.isEmpty() ? (ArenaLoot.pairedAmmo(stack).isEmpty() ? 1 : 2) : 0;
     }
 

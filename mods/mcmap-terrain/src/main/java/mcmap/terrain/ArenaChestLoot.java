@@ -34,7 +34,7 @@ final class ArenaChestLoot {
         }
 
         var random = level.getRandom();
-        var contents = ArenaLoot.get(level).chest(random);
+        var contents = arena.loot(level).chest(random);
         for (var half : halves) {
             arena.capture(level, half.getBlockPos(), half.getBlockState());
             half.setLootTable(null, 0);

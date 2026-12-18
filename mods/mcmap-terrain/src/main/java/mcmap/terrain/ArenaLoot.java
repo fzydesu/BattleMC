@@ -36,9 +36,10 @@ final class ArenaLoot extends SavedData {
         "tacz:scope_acog_ta31", "tacz:scope_lpvo_1_6", "tacz:grip_vertical_military");
     private static final int[] ATTACHMENT_WEIGHTS = {30, 25, 20, 15, 10};
 
-    private double dropPercent = 70;
-    private int[] categories = {20, 55, 7, 5, 3, 10};
-    private int[] tiers = {10, 20, 30, 40};
+    private double dropPercent = 78;
+    private int[] categories = {34, 32, 9, 11, 5, 9};
+    private int[] tiers = {7, 21, 37, 35};
+    private final java.util.ArrayDeque<String> recent = new java.util.ArrayDeque<>();
     private final Map<String, Integer> itemWeights = new LinkedHashMap<>();
     private final Map<String, Integer> itemRanks = new LinkedHashMap<>();
     private Map<String, TaczMagazines.Magazine> ammoPool;
@@ -47,6 +48,26 @@ final class ArenaLoot extends SavedData {
     static ArenaLoot get(ServerLevel level) {
         return level.getServer().overworld().getDataStorage().computeIfAbsent(
             ArenaLoot::load, ArenaLoot::new, "mcmap_loot");
+    }
+
+    ArenaLoot withProfile(LootProfile profile) {
+        var copy = load(save(new CompoundTag()));
+        if (profile != null) {
+            if (profile.dropPercent() != null && dropPercent != 0) copy.dropPercent = profile.dropPercent();
+            if (profile.categories() != null) copy.categories = profile.categories().stream().mapToInt(i -> i).toArray();
+            if (profile.tiers() != null) copy.tiers = profile.tiers().stream().mapToInt(i -> i).toArray();
+            copy.itemWeights.putAll(profile.itemWeights());
+        }
+        return copy;
+    }
+
+    List<ItemStack> starter(RandomSource random) {
+        var contents = new ArrayList<ItemStack>();
+        var item = weaponStack(chooseWeapon(random, List.copyOf(ammoPool().keySet()), this::weight));
+        if (item.isEmpty()) item = new ItemStack(Items.WOODEN_SWORD);
+        addChestStack(contents, item);
+        addChestStack(contents, pairedAmmo(item));
+        return contents;
     }
 
     double dropPercent() {
@@ -110,7 +131,7 @@ final class ArenaLoot extends SavedData {
     private ItemStack rollCategory(RandomSource random, int[] weights) {
         var supplies = weights[1] > 0 ? ammoPool() : Map.<String, TaczMagazines.Magazine>of();
         return switch (pick(random, weights.length, index -> index == 1 && supplies.isEmpty() ? 0 : weights[index])) {
-            case 0 -> weaponStack(chooseWeapon(random, weaponPool(), this::weight));
+            case 0 -> weaponStack(nextWeapon(random));
             case 1 -> {
                 var gun = chooseWeapon(random, List.copyOf(supplies.keySet()),
                     id -> (long) weight(id) * weight(supplies.get(id).ammo()));
@@ -123,6 +144,18 @@ final class ArenaLoot extends SavedData {
             case 5 -> taggedItem("lrtactical:throwable", "ThrowableId", choose(random, THROWABLES), 1);
             default -> ItemStack.EMPTY;
         };
+    }
+
+    private String nextWeapon(RandomSource random) {
+        String id = chooseWeapon(random, weaponPool(), this::weight);
+        if (id == null) return null;
+        if (recent.contains(id)) {
+            String other = weightedWeapon(random, weaponPool(), rank(id), key -> recent.contains(key) ? 0 : weight(key));
+            if (other != null) id = other;
+        }
+        if (recent.size() == 3) recent.removeFirst();
+        recent.addLast(id);
+        return id;
     }
 
     private Map<String, TaczMagazines.Magazine> ammoPool() {
@@ -339,6 +372,8 @@ final class ArenaLoot extends SavedData {
 
     @Override
     public CompoundTag save(CompoundTag root) {
+        root.putBoolean("BetaLoot", true);
+        root.putString("Recent", String.join(",", recent));
         root.putDouble("DropPercent", dropPercent);
         root.putIntArray("Categories", categories);
         root.putIntArray("Tiers", tiers);
@@ -351,7 +386,7 @@ final class ArenaLoot extends SavedData {
         return root;
     }
 
-    private static ArenaLoot load(CompoundTag root) {
+    static ArenaLoot load(CompoundTag root) {
         var loot = new ArenaLoot();
         double drop = root.getDouble("DropPercent");
         if (root.contains("DropPercent", Tag.TAG_ANY_NUMERIC) && drop >= 0 && drop <= 100) {
@@ -377,6 +412,17 @@ final class ArenaLoot extends SavedData {
             if (ArenaLootCatalog.GUNS.containsKey(id) && rank >= 0 && rank < loot.tiers.length) {
                 loot.itemRanks.put(id, rank);
             }
+        }
+        // Never migrate a customized profile, or apply the migration twice.
+        if (!root.getBoolean("BetaLoot") && loot.dropPercent == 70
+                && Arrays.equals(loot.categories, new int[]{20,55,7,5,3,10})
+                && Arrays.equals(loot.tiers, new int[]{10,20,30,40})
+                && loot.itemWeights.isEmpty() && loot.itemRanks.isEmpty()) {
+            loot = new ArenaLoot();
+            loot.setDirty();
+        }
+        for (String id : root.getString("Recent").split(",")) {
+            if (loot.recent.size() < 3 && ArenaLootCatalog.GUNS.containsKey(id)) loot.recent.add(id);
         }
         return loot;
     }

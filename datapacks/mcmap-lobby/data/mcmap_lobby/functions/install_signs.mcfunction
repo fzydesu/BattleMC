@@ -1,3 +1,4 @@
+execute in minecraft:overworld if block 1219 71 808 minecraft:emerald_block run function mcmap_lobby:repair_backing
 execute in minecraft:overworld if data block 1218 70 806 front_text.messages run data merge block 1218 70 806 {is_waxed:1b}
 execute in minecraft:overworld if data block 1218 70 806 front_text.messages run data modify block 1218 70 806 front_text.messages set from storage mcmap:messages sign_select
 execute in minecraft:overworld if data block 1218 70 806 front_text.messages run function mcmap_lobby:map/show

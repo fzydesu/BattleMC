@@ -18,6 +18,9 @@ final class ArenaScoreboard {
     static final String OBJECTIVE = "mcb_round_kills";
     private record Viewer(ServerGamePacketListenerImpl connection, int slot, Map<String, Integer> scores) {}
 
+    private final GameSession game;
+    ArenaScoreboard(GameSession game) { this.game = game; }
+
     private final Objective objective = new Scoreboard().addObjective(OBJECTIVE, ObjectiveCriteria.DUMMY,
         Component.literal(ArenaMessages.text("round_sidebar_title")), ObjectiveCriteria.RenderType.INTEGER);
     private final Map<UUID, Viewer> viewers = new HashMap<>();
@@ -35,6 +38,7 @@ final class ArenaScoreboard {
         }
         int slot = sidebarSlot(player);
         if (previous == null) {
+            ArenaNetwork.sendRoster(player, game);
             player.connection.send(new ClientboundSetObjectivePacket(objective, 0));
         } else if (previous.slot() != slot) {
             restoreSlot(player, previous.slot());
@@ -62,6 +66,7 @@ final class ArenaScoreboard {
     void hide(ServerPlayer player) {
         Viewer viewer = viewers.remove(player.getUUID());
         if (viewer != null && viewer.connection() == player.connection) {
+            ArenaNetwork.sendRoster(player, null);
             player.connection.send(new ClientboundSetObjectivePacket(objective, 1));
             restoreSlot(player, viewer.slot());
         }

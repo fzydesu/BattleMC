@@ -5,7 +5,28 @@ plugins {
 }
 
 group = 'mcmap.terrain'
-version = '0.2.16-hotfix2'
+version = '1.1-beta.1'
+
+// Forge scans GameTests as part of the mod. Isolate both compiled classes and world.
+if (project.hasProperty('gameTests')) {
+    layout.buildDirectory.set(file('build/gameTests'))
+    sourceSets.main.java.srcDir 'src/gameTest/java'
+    sourceSets.main.resources.srcDir 'src/gameTest/resources'
+    tasks.named('processResources').configure {
+        from('../../datapacks/mcmap-lobby') { include 'data/mcmap_lobby/functions/**' }
+        from('../../datapacks/mcmap-b-loot') { include 'data/mcmap_b/functions/**' }
+    }
+    minecraft.runs {
+        gameTestServer {
+            // Never reuse the scoreboard, job journal or map registry of a failed test.
+            workingDirectory project.file("build/gameTests/run/${UUID.randomUUID()}")
+            property 'forge.enabledGameTestNamespaces', 'mcmap_terrain'
+            property 'mcmap.example', project.file('../../examples/tide_court').absolutePath
+            mods { mcmap_terrain { source sourceSets.main } }
+        }
+    }
+    tasks.named('jar').configure { enabled = false }
+}
 
 java.toolchain.languageVersion = JavaLanguageVersion.of(17)
 
@@ -38,7 +59,7 @@ tasks.withType(JavaCompile).configureEach {
 }
 
 tasks.named('processResources', ProcessResources).configure {
-    from('../../config/mcmap-messages.json', '../../config/mcmap-items.json')
+    from('../../config/mcmap-messages.json', '../../config/mcmap-items.json', '../../config/mcmap-core.json')
 }
 
 tasks.named('jar', Jar).configure {

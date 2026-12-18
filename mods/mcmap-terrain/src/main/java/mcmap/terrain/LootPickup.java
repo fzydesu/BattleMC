@@ -48,7 +48,7 @@ final class LootPickup {
     }
 
     static void takeNearby(ServerPlayer player, int entityId) {
-        if (!player.isAlive() || player.isSpectator() || !ArenaMatch.get(player.getServer().overworld()).limitsWeapons(player)
+        if (!player.isAlive() || player.isSpectator() || !MatchManager.get(player.getServer().overworld()).limitsWeapons(player)
                 || TerrainMod.isDowned(player)) return;
         if (player.serverLevel().getEntity(entityId) instanceof Display.ItemDisplay selected
                 && selected.getTags().contains("mcb_main") && isNearby(player, selected)) {
@@ -91,7 +91,7 @@ final class LootPickup {
             return 0;
         }
         var inventory = player.getInventory();
-        if (ArenaMatch.get(source.getServer().overworld()).limitsWeapons(player)
+        if (MatchManager.get(source.getServer().overworld()).limitsWeapons(player)
                 && !ArenaWeapons.canCarry(player, item)) {
             ArenaWeapons.showLimit(player);
             return 0;

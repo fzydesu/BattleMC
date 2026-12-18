@@ -9,7 +9,7 @@ public final class GroundLootDisplay {
 
     private GroundLootDisplay() {}
 
-    static boolean isPrimary(Display.ItemDisplay display) {
+    public static boolean isPrimary(Display.ItemDisplay display) {
         return PRIMARY_MARKER.equals(marker(display));
     }
 

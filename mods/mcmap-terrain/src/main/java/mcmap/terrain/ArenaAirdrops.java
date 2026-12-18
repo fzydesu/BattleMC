@@ -43,7 +43,7 @@ final class ArenaAirdrops {
             return null;
         }
         var bounds = arena.bounds();
-        double radius = Math.max(0, ArenaMatch.circleWidth(startingWidth, seconds + 120) / 2 - 3);
+        double radius = Math.max(0, BattleRoyaleZone.circleWidth(startingWidth, seconds + 120) / 2 - 3);
         var random = level.getRandom();
         BlockPos waterFallback = null;
         for (int attempt = 0; attempt < 16; attempt++) {
@@ -83,7 +83,7 @@ final class ArenaAirdrops {
                 || !(level.getBlockEntity(pos) instanceof BarrelBlockEntity barrel)) {
             return false;
         }
-        var contents = ArenaLoot.get(level).airdrop(random);
+        var contents = ArenaTerrain.get(level).loot(level).airdrop(random);
         for (int slot = 0; slot < contents.size(); slot++) {
             barrel.setItem(slot, contents.get(slot));
         }

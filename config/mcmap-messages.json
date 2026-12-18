@@ -1,5 +1,8 @@
 {
   "config_reloaded": "已重新读取 BattleMC 提示词。",
+  "core_reloaded": "核心配置已重载，从下一局开始生效。",
+  "core_invalid": "无法读取 config/mcmap-core.json，仍使用上次有效的配置。",
+  "core_minimum_teams": "正式局至少需要 {0} 支已启用队伍有在线存活的玩家。",
   "config_invalid": "无法读取提示词配置，请检查 config/mcmap-messages.json。当前继续使用上次载入的提示词。",
   "team_red": "红队",
   "team_yellow": "黄队",

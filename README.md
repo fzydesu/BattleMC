@@ -1,17 +1,21 @@
-# BattleMC
+# BattleMC 1.1 Beta 1
 
-BattleMC 是基于 Minecraft Java 1.20.1、Forge 和 TaCZ 的团队大逃杀项目。首张地图使用 Oldshoes 制作的 Broville v11.3。玩家在大厅选队，按队从空中投放，在城市内搜集地面物资、箱子和空投，随着安全区收缩决出最后存活的队伍。
+[1.1 Beta 1 联机与排位说明](1.1-Beta-1.md) · [下载测试版](https://github.com/fzydesu/BattleMC/releases/tag/v1.1-beta.1)
+
+新增玩家邀请房、内网穿透辅助脚本、独立服月度定级与两张结构地图。客户端与服务端请同步升级。另见 [Alpha 3 模式与性能说明](1.1-Alpha-3.md)、 [Alpha 2 制图与升级说明](1.1-Alpha-2.md) 和 [Alpha 1 核心配置](1.1-Alpha-1.md)。
+
+BattleMC 是基于 Minecraft Java 1.20.1、Forge 和 TaCZ 的团队对战项目，支持大逃杀、团队死亡竞赛和单回合爆破。首张地图使用 Oldshoes 制作的 Broville v11.3。大逃杀中，玩家在大厅选队，按队从空中投放，在城市内搜集地面物资、箱子和空投，随着安全区收缩决出最后存活的队伍。
 
 | 组件 | 当前版本 |
 | --- | --- |
-| 客户端 | beta2.1-hotfix2 |
-| 服务端 | beta1.3-hotfix2 |
-| BattleMC Forge 模组 | 0.2.16-hotfix2 |
+| 客户端 | 1.1 Beta 1 |
+| 服务端 | 1.1 Beta 1 |
+| BattleMC Forge 模组 | 1.1-beta.1 |
 | Minecraft / Forge / Java | 1.20.1 / 47.4.28 / 17 |
 
 ## 安装与联机
 
-1. 下载并解压 [BattleMC 安装包](https://github.com/fzydesu/BattleMC/releases/tag/v0.2.16-hotfix2)。准备 Python 3.10+ 和 Java 17。安装程序从各项目的发行源下载固定版本的 TaCZ、CIB:R、Arcana、LesRaisins Tactical、Kotlin for Forge、Simple Voice Chat、GD656 击杀图标和客户端 Advanced Compass，并校验 SHA-256。 [依赖清单](scripts/dependencies.json)
+1. 解压 `BattleMC-Install-1.1-beta.1.zip`，或按下方构建说明从源码生成安装包。准备 Python 3.10+ 和 Java 17。安装程序从各项目的发行源下载固定版本的 TaCZ、CIB:R、Arcana、LesRaisins Tactical、Kotlin for Forge、Simple Voice Chat、GD656 击杀图标和客户端 Advanced Compass，并校验 SHA-256。 [依赖清单](scripts/dependencies.json)
 2. 多人联机的每位玩家先在启动器安装 Forge 47.4.28，给它设置独立的游戏目录。运行下面的客户端命令，使用同一个目录。在已有服务器上游玩的客户端只需要这一步。 [Forge 下载](https://files.minecraftforge.net/net/minecraftforge/forge/index_1.20.1.html)
 3. 开服或单机测试时，从作者页面下载 **Broville v11.3**。把 ZIP 的路径交给安装程序，也可以传入解压后含 `level.dat` 的地图目录。 [Broville 作者与地图下载](https://oldshoes.ca/)
 
@@ -29,6 +33,8 @@ python scripts/install.py --side client --instance ".\BattleMC-Solo" --world-sou
 在 Linux 上可使用 `python3` 和相应的目录路径。可将上游文件放入 `.download-cache/`，用清单中的目标文件名命名，并通过 `--cache` 指定其他缓存目录。Java 需要能通过 `JAVA_HOME` 或命令行找到。服务端在同目录运行 `start.bat` 或 `sh run.sh nogui`，第一次启动时按 Mojang 的说明处理 `eula.txt` 后重启。联机默认用 TCP 25565，语音用 UDP 24454。 [开服说明](server/Broville-Forge-1.20.1/开服说明.md) · [Minecraft EULA](https://www.minecraft.net/en-us/eula)
 
 ### 初始化原版 Broville 地图
+
+需要三张附加地图时，先核对 [地图坐标](1.1-Beta-1.md)，再给带地图的安装命令追加 `--beta-maps`。
 
 在新安装的存档副本中，以管理员身份按顺序执行以下命令。第一次传送后等附近区块加载。初始化会在大厅坐标上修建平台和告示牌，并设置出生点。已经布置好大厅的旧版 BattleMC 存档可直接使用原大厅。
 

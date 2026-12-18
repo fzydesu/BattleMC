@@ -1,6 +1,6 @@
 scoreboard objectives add mcb_lobby dummy
 mcmap messages sync
-execute unless score #selected mcb_lobby matches 1..6 run scoreboard players set #selected mcb_lobby 2
+execute unless score #selected mcb_lobby matches 1.. run scoreboard players set #selected mcb_lobby 2
 team add mcb_red
 team modify mcb_red color red
 team modify mcb_red friendlyFire true

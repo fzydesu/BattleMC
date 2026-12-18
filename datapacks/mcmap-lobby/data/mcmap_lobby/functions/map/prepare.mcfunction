@@ -1,3 +1,5 @@
+execute if score #selected mcb_lobby matches 7.. run mcmap map prepare
+execute if score #selected mcb_lobby matches 7.. run return 0
 scoreboard players set #opened mcb_lobby 0
 execute if score #selected mcb_lobby matches 1 run function mcmap_lobby:arena/a
 execute if score #selected mcb_lobby matches 2 run function mcmap_lobby:arena/b

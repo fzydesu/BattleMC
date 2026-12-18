@@ -16,7 +16,7 @@ ROOT = Path(__file__).resolve().parents[1]
 SERVER_TEMPLATE = ROOT / "server" / "Broville-Forge-1.20.1"
 FORGE = "1.20.1-47.4.28"
 PACKS = ("mcmap-lobby", "mcmap-b-loot", "mcmap-weapon-pool")
-MOD = "mcmap-terrain-0.2.16-hotfix2.jar"
+MOD = "mcmap-terrain-1.1-beta.1.jar"
 
 
 def matches(path, sha256):
@@ -107,6 +107,8 @@ def install(args):
         raise ValueError(f"World destination already exists: {world}")
     if args.side == "server" and not args.world_source and not (world / "level.dat").is_file():
         raise ValueError("Supply --world-source with the Broville v11.3 ZIP or existing world directory.")
+    if (args.example_map or args.beta_maps) and not args.world_source and not (world / "level.dat").is_file():
+        raise ValueError("--example-map requires a local Broville world.")
 
     built_mod = ROOT / "binaries" / MOD
     if not built_mod.is_file():
@@ -140,7 +142,7 @@ def install(args):
                 copy_file(dependency(entry, cache, args.offline), destination)
     copy_file(built_mod, instance / "mods" / MOD)
 
-    for name in ("mcmap-items.json", "mcmap-messages.json"):
+    for name in ("mcmap-items.json", "mcmap-messages.json", "mcmap-core.json"):
         copy_file(ROOT / "config" / name, instance / "config" / name, preserve=True)
     copy_file(ROOT / "config/gd656killicon/presets/91001.json",
               instance / "config/gd656killicon/presets/91001.json", preserve=True)
@@ -157,6 +159,16 @@ def install(args):
     if (world / "level.dat").is_file():
         for pack in PACKS:
             copy_file(ROOT / "datapacks" / f"{pack}.zip", world / "datapacks" / f"{pack}.zip")
+        maps = ["tide_court"] if args.example_map or args.beta_maps else []
+        if args.beta_maps:
+            maps.extend(["sand_post", "neon_dock"])
+        for name in maps:
+            example = ROOT / "examples" / name
+            for path in example.rglob("*"):
+                if path.is_file() and path.suffix in (".json", ".nbt"):
+                    copy_file(path, world / "battlemc/maps" / name / path.relative_to(example))
+    if args.side == "client":
+        copy_file(ROOT / "scripts/room_tunnel.py", instance / "room_tunnel.py", preserve=True)
     print(f"BattleMC {args.side} files installed in {instance}")
 
 
@@ -167,6 +179,10 @@ def main():
     parser.add_argument("--world-source", type=Path, help="Broville v11.3 ZIP or unpacked world directory")
     parser.add_argument("--cache", type=Path, default=ROOT / ".download-cache")
     parser.add_argument("--offline", action="store_true")
+    parser.add_argument("--example-map", action="store_true",
+                        help="Install Tide Court. Loading this map replaces blocks at 1408 64 800 through 1455 79 847.")
+    parser.add_argument("--beta-maps", action="store_true",
+                        help="Include all three maps. Check their coordinates in 1.1-Beta-1.md before loading.")
     args = parser.parse_args()
     try:
         install(args)

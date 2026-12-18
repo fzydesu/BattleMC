@@ -24,9 +24,7 @@ import net.minecraftforge.event.TickEvent;
 
 @ForgeVoicechatPlugin
 public final class ArenaTeamVoice implements VoicechatPlugin {
-    private static final Map<String, String> ROOM_NAMES = Map.of(
-        "mcb_red", "team_red", "mcb_yellow", "team_yellow", "mcb_blue", "team_blue", "mcb_green", "team_green",
-        ArenaMatch.VOICE_LOBBY, "voice_lobby", ArenaMatch.VOICE_SPECTATORS, "voice_spectators");
+    private static final Map<String, String> ROOM_NAMES = TeamManager.voiceRooms();
 
     private volatile VoicechatServerApi startedApi;
     private volatile Map<UUID, Group> assignedRooms = Map.of();
@@ -75,7 +73,7 @@ public final class ArenaTeamVoice implements VoicechatPlugin {
     private void tick(TickEvent.ServerTickEvent event) {
         var api = startedApi;
         var server = event.getServer();
-        if (event.phase != TickEvent.Phase.END || api == null || !server.isDedicatedServer()) {
+        if (event.phase != TickEvent.Phase.END || api == null || (!server.isDedicatedServer() && !server.isPublished())) {
             return;
         }
         managing = true;
@@ -91,10 +89,10 @@ public final class ArenaTeamVoice implements VoicechatPlugin {
             rooms = Map.copyOf(newRooms);
             TerrainMod.LOGGER.info("BattleMC team voice initialized with {} isolated rooms", rooms.size());
         }
-        var match = ArenaMatch.get(server.overworld());
+        var match = MatchManager.get(server.overworld());
         var assignments = new HashMap<UUID, Group>();
         for (var player : server.getPlayerList().getPlayers()) {
-            assignments.put(player.getUUID(), rooms.getOrDefault(match.voiceRoom(player), rooms.get(ArenaMatch.VOICE_LOBBY)));
+            assignments.put(player.getUUID(), rooms.getOrDefault(match.voiceRoom(player), rooms.get(TeamManager.VOICE_LOBBY)));
         }
         assignedRooms = Map.copyOf(assignments);
         assignments.forEach((player, room) -> {

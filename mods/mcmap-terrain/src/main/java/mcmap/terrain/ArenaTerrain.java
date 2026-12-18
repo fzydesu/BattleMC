@@ -24,6 +24,7 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.saveddata.SavedData;
 
 final class ArenaTerrain extends SavedData {
+    final ArenaMaps maps = new ArenaMaps(this);
     private static final String AUTO_LOOT_TAG = "mcb_auto";
     private static final int RESTORE_LIMIT_PER_TICK = 1024;
     private static final int RESTORE_CHUNKS_IN_FLIGHT = 16;
@@ -66,6 +67,11 @@ final class ArenaTerrain extends SavedData {
     private double indoorPointRatePercent = 1.0;
     private double outdoorPointRatePercent = 0.30;
     private AutoLootScan lootScan;
+    private ArenaLoot roundLoot;
+
+    ArenaLoot loot(ServerLevel level) {
+        return roundLoot == null ? ArenaLoot.get(level) : roundLoot;
+    }
     private boolean placingLoot;
 
     static ArenaTerrain get(ServerLevel level) {
@@ -112,13 +118,15 @@ final class ArenaTerrain extends SavedData {
             return false;
         }
         clearLoot(level);
-        ArenaLoot.get(level).refreshGunPack();
+        roundLoot = ArenaLoot.get(level).withProfile(maps.active() == null ? null : maps.active().loot());
         lootGeneration = UUID.randomUUID();
         var settings = get(level.getServer().overworld());
-        lootReady = settings.indoorPointRatePercent == 0 && settings.outdoorPointRatePercent == 0;
+        var map = maps.active();
+        double indoor = map != null && map.indoorPercent() != null ? map.indoorPercent() : settings.indoorPointRatePercent;
+        double outdoor = map != null && map.outdoorPercent() != null ? map.outdoorPercent() : settings.outdoorPointRatePercent;
+        lootReady = indoor == 0 && outdoor == 0;
         if (!lootReady) {
-            lootScan = new AutoLootScan(bounds(), settings.indoorPointRatePercent / 100,
-                settings.outdoorPointRatePercent / 100);
+            lootScan = new AutoLootScan(bounds(), indoor / 100, outdoor / 100);
         }
         setDirty();
         return true;
@@ -133,6 +141,7 @@ final class ArenaTerrain extends SavedData {
             lootScan = null;
         }
         lootGeneration = null;
+        roundLoot = null;
         lootReady = false;
         var expired = new ArrayList<Entity>();
         for (Entity entity : level.getAllEntities()) {
@@ -164,6 +173,8 @@ final class ArenaTerrain extends SavedData {
     }
 
     int phaseCode() {
+        if (maps.paused() || phase == Phase.PAUSED) return 4;
+        if (maps.busy()) return 3;
         return switch (phase) {
             case IDLE -> 1;
             case ACTIVE -> 2;
@@ -178,10 +189,14 @@ final class ArenaTerrain extends SavedData {
     }
 
     boolean isApplyingSnapshot() {
-        return applyingSnapshot;
+        return applyingSnapshot || maps.writing();
     }
 
     boolean isRestoring() {
+        return nativeRestoring() || maps.busy();
+    }
+
+    boolean nativeRestoring() {
         return phase == Phase.RESTORING || phase == Phase.PAUSED;
     }
 
@@ -209,6 +224,7 @@ final class ArenaTerrain extends SavedData {
         if (phase == Phase.RESTORING) {
             return pending;
         }
+        maps.beforeReset(changes.keySet());
         phase = pending == 0 ? Phase.IDLE : Phase.RESTORING;
         restoreQueue = null;
         failure = "";
@@ -217,6 +233,7 @@ final class ArenaTerrain extends SavedData {
     }
 
     void tick(ServerLevel level) {
+        maps.tick(level);
         if (lootScan != null) {
             tickLoot(level);
         }
@@ -302,6 +319,7 @@ final class ArenaTerrain extends SavedData {
     }
 
     String status() {
+        if (maps.busy() && !nativeRestoring() && lootScan == null) return maps.status();
         if (lootScan != null) {
             return ArenaMessages.text("terrain_load_progress", lootScan.progress());
         }
@@ -315,6 +333,7 @@ final class ArenaTerrain extends SavedData {
 
     @Override
     public CompoundTag save(CompoundTag root) {
+        maps.save(root);
         root.putString("Phase", phase.name());
         root.putIntArray("Bounds", new int[] {minX, minZ, maxX, maxZ});
         root.putString("Failure", failure);
@@ -323,6 +342,7 @@ final class ArenaTerrain extends SavedData {
         root.putDouble("OutdoorPointRatePercent", outdoorPointRatePercent);
         if (lootGeneration != null) {
             root.putUUID("LootGeneration", lootGeneration);
+            if (roundLoot != null) root.put("RoundLoot", roundLoot.save(new CompoundTag()));
             root.putBoolean("LootReady", lootReady);
         }
         ListTag data = new ListTag();
@@ -341,6 +361,7 @@ final class ArenaTerrain extends SavedData {
 
     private static ArenaTerrain load(ServerLevel level, CompoundTag root) {
         ArenaTerrain arena = new ArenaTerrain();
+        arena.maps.load(root);
         int[] bounds = root.getIntArray("Bounds");
         if (bounds.length == 4) {
             arena.minX = bounds[0];
@@ -358,6 +379,7 @@ final class ArenaTerrain extends SavedData {
         }
         if (root.hasUUID("LootGeneration")) {
             arena.lootGeneration = root.getUUID("LootGeneration");
+            if (root.contains("RoundLoot")) arena.roundLoot = ArenaLoot.load(root.getCompound("RoundLoot"));
             arena.lootReady = root.getBoolean("LootReady");
         }
         var lookup = level.registryAccess().lookupOrThrow(Registries.BLOCK);

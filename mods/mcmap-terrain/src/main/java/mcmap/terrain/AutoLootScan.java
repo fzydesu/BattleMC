@@ -89,8 +89,7 @@ final class AutoLootScan {
             }
             if (!work.candidates.isEmpty()) {
                 ChunkPos pos = work.ticket.pos;
-                if (!level.areEntitiesLoaded(pos.toLong())) {
-                    level.getChunkSource().addRegionTicket(SCAN_TICKET, pos, 2, pos, true);
+                if (!entitiesReady(level, pos)) {
                     if (++work.waitingTicks > 200) {
                         throw new IllegalStateException("Entities did not load in arena chunk " + pos);
                     }
@@ -107,6 +106,12 @@ final class AutoLootScan {
             completedChunks++;
         }
         return completedChunks == totalChunks;
+    }
+
+    static boolean entitiesReady(ServerLevel level, ChunkPos pos) {
+        if (level.areEntitiesLoaded(pos.toLong())) return true;
+        level.getChunkSource().addRegionTicket(SCAN_TICKET, pos, 2, pos, true);
+        return false;
     }
 
     String progress() {
@@ -126,12 +131,15 @@ final class AutoLootScan {
         int width = Math.min(bounds.maxX(), (chunkX << 4) + 15) - xStart + 1;
         int depth = Math.min(bounds.maxZ(), (chunkZ << 4) + 15) - zStart + 1;
         int columns = width * depth;
-        int volume = columns * (level.getHeight() - 2);
+        var map = ArenaTerrain.get(level).maps.active();
+        int bottom = map == null ? level.getMinBuildHeight() : map.origin().y();
+        int height = map == null ? level.getHeight() - 2 : map.size().y() - 1;
+        int volume = columns * height;
         var positions = new ArrayList<Vec3>();
         for (int index = nextGap(volume); index < volume; index += 1 + nextGap(volume - index - 1)) {
             int column = index % columns;
             BlockPos floor = new BlockPos(xStart + column % width,
-                level.getMinBuildHeight() + index / columns, zStart + column / width);
+                bottom + index / columns, zStart + column / width);
             Vec3 feet = lootSurface(level, chunk, floor);
             if (feet != null) {
                 double acceptance = isIndoors(chunk, BlockPos.containing(feet)) ? indoorAcceptance : outdoorAcceptance;
@@ -177,7 +185,7 @@ final class AutoLootScan {
             Vec3 feet = work.candidates.get(work.placed++);
             boolean alreadyRegistered = !level.getEntitiesOfClass(Marker.class,
                 AABB.ofSize(feet, 1.8, 1.8, 1.8), marker -> marker.getTags().contains("mcb_point")).isEmpty();
-            if (!alreadyRegistered) {
+            if (!alreadyRegistered && !arena.maps.hasMarker(BlockPos.containing(feet))) {
                 arena.placeLootPoint(functions, placePoint, source.withPosition(feet));
             }
         } while (work.placed < work.candidates.size() && System.nanoTime() < deadline);

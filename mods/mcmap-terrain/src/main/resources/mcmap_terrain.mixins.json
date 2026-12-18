@@ -4,7 +4,7 @@
   "package": "mcmap.terrain.mixin",
   "compatibilityLevel": "JAVA_17",
   "refmap": "mcmap_terrain.refmap.json",
-  "mixins": ["LevelMixin", "DispenserMixin", "LootEntityMixin", "ItemDataOverridesMixin"],
-  "client": ["TeammateOutlineMixin", "NearbyPickupMixin", "PickupKeyboardMixin", "GroundLootRendererMixin", "ZoneRendererMixin"],
+  "mixins": ["LevelMixin", "RoomAccessMixin", "DispenserMixin", "LootEntityMixin", "ItemDataOverridesMixin"],
+  "client": ["TeammateOutlineMixin", "NearbyPickupMixin", "PickupKeyboardMixin", "GroundLootRendererMixin", "LootDetailMixin", "ZoneRendererMixin"],
   "injectors": {"defaultRequire": 1}
 }

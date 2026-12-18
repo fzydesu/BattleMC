@@ -1,0 +1,22 @@
+{
+  "mode": "battle_royale",
+  "countdownSeconds": 5,
+  "disconnectGraceSeconds": 60,
+  "minimumTeams": 2,
+  "teams": [
+    "mcb_red",
+    "mcb_yellow",
+    "mcb_blue",
+    "mcb_green"
+  ],
+  "timers": {
+    "deathmatchSeconds": 480,
+    "scoreLimit": 30,
+    "respawnSeconds": 3,
+    "demolitionSeconds": 150,
+    "objectiveSeconds": 35,
+    "activateSeconds": 3,
+    "cancelSeconds": 5
+  },
+  "ranked": false
+}

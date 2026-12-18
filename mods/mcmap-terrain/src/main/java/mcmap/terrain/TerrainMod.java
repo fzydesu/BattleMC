@@ -43,6 +43,7 @@ import net.minecraftforge.event.entity.player.PlayerInteractEvent;
 import net.minecraftforge.event.level.BlockEvent;
 import net.minecraftforge.event.level.ExplosionEvent;
 import net.minecraftforge.event.server.ServerStartingEvent;
+import net.minecraftforge.event.server.ServerStoppingEvent;
 import net.minecraftforge.eventbus.api.EventPriority;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
@@ -54,6 +55,7 @@ import org.slf4j.Logger;
 public final class TerrainMod {
     static final Logger LOGGER = LogUtils.getLogger();
     private boolean lobbySignsPending;
+    private ArenaBroadcast broadcast;
 
     public TerrainMod() {
         MinecraftForge.EVENT_BUS.register(this);
@@ -69,9 +71,18 @@ public final class TerrainMod {
 
     @SubscribeEvent
     public void onServerStarting(ServerStartingEvent event) {
+        if (event.getServer().isDedicatedServer()) broadcast = ArenaBroadcast.open();
         ArenaMessages.load();
         ArenaMessages.sync(event.getServer());
         lobbySignsPending = true;
+    }
+
+    @SubscribeEvent
+    public void onServerStopping(ServerStoppingEvent event) {
+        for (var level : event.getServer().getAllLevels()) ArenaTerrain.get(level).maps.release();
+        if (!event.getServer().isDedicatedServer()) MatchManager.get(event.getServer().overworld()).room.close();
+        if (broadcast != null) broadcast.close();
+        broadcast = null;
     }
 
     @SubscribeEvent
@@ -111,13 +122,39 @@ public final class TerrainMod {
                         .then(Commands.argument("z2", IntegerArgumentType.integer(-30_000_000, 30_000_000))
                             .executes(TerrainMod::beginAtCoordinates)))));
         event.getDispatcher().register(Commands.literal("mcmap")
+            .then(MapCommands.commands())
+            .then(PlayerRooms.commands())
+            .then(Commands.literal("rating")
+                .executes(ctx -> rating(ctx.getSource(), false, false))
+                .then(Commands.literal("top").executes(ctx -> rating(ctx.getSource(), true, false)))
+                .then(Commands.literal("previous").executes(ctx -> rating(ctx.getSource(), false, true))
+                    .then(Commands.literal("top").executes(ctx -> rating(ctx.getSource(), true, true)))))
+            .then(Commands.literal("mode").requires(source -> source.hasPermission(2))
+                .then(modeChoice(ModeRegistry.BATTLE_ROYALE))
+                .then(modeChoice(ModeRegistry.DEATHMATCH))
+                .then(modeChoice(ModeRegistry.DEMOLITION)))
+            .then(Commands.literal("core").requires(source -> source.hasPermission(2))
+                .then(Commands.literal("status").executes(context -> {
+                    var source = context.getSource();
+                    var level = source.getServer().overworld();
+                    source.sendSuccess(() -> Component.literal(MatchManager.get(level).status(level)), false);
+                    return 1;
+                }))
+                .then(Commands.literal("reload").executes(context -> {
+                    var source = context.getSource();
+                    if (!MatchManager.get(source.getServer().overworld()).reload(CoreConfig.path())) {
+                        return reportFailure(source, ArenaMessages.text("core_invalid"));
+                    }
+                    source.sendSuccess(() -> ArenaMessages.component("core_reloaded"), false);
+                    return 1;
+                })))
             .then(Commands.literal("redeploy")
                 .executes(context -> redeploy(context.getSource(), null))
                 .then(Commands.argument("position", Vec2Argument.vec2(false))
                     .executes(context -> redeploy(context.getSource(), Vec2Argument.getVec2(context, "position")))))
             .then(Commands.literal("alive").executes(context -> {
                 var source = context.getSource();
-                source.sendSuccess(() -> ArenaMatch.get(source.getServer().overworld()).aliveRoster(), false);
+                source.sendSuccess(() -> MatchManager.get(source.getServer().overworld()).aliveRoster(), false);
                 return 1;
             }))
             .then(Commands.literal("terrain")
@@ -143,7 +180,7 @@ public final class TerrainMod {
                     ArenaMessages.givePointTool(context.getSource().getPlayerOrException()))))
             .then(Commands.literal("round").requires(source -> source.hasPermission(2))
                 .then(Commands.literal("phase").executes(context ->
-                    ArenaMatch.get(context.getSource().getServer().overworld()).isActive() ? 1 : 0))
+                    MatchManager.get(context.getSource().getServer().overworld()).isActive() ? 1 : 0))
                 .then(Commands.literal("start").executes(context -> startMatch(context.getSource(), false)))
                 .then(Commands.literal("test_start").executes(context -> startMatch(context.getSource(), true)))
                 .then(Commands.literal("shrink_glow").executes(context -> shrinkGlow(context.getSource(), null))
@@ -158,7 +195,7 @@ public final class TerrainMod {
             throws com.mojang.brigadier.exceptions.CommandSyntaxException {
         var player = source.getPlayerOrException();
         var level = source.getServer().overworld();
-        String error = ArenaMatch.get(level).redeploy(level, player, position);
+        String error = MatchManager.get(level).redeploy(level, player, position);
         if (error != null) return reportFailure(source, ArenaMessages.text(error));
         source.sendSuccess(() -> ArenaMessages.component("round_redeploy_done"), false);
         return 1;
@@ -171,11 +208,15 @@ public final class TerrainMod {
                 ArenaTerrain.get(level).tick(level);
             }
             ServerLevel overworld = event.getServer().overworld();
-            if (lobbySignsPending && overworld.hasChunkAt(ArenaMatch.LOBBY_START_SIGN)) {
+            if (lobbySignsPending && overworld.hasChunkAt(ArenaLobby.START_SIGN)) {
                 ArenaMessages.refreshSigns(event.getServer());
                 lobbySignsPending = false;
             }
-            ArenaMatch.get(overworld).tick(overworld);
+            var match = MatchManager.get(overworld);
+            match.tick(overworld);
+            if (broadcast != null && event.getServer().getTickCount() % 10 == 0) {
+                broadcast.offer(match.broadcast(overworld));
+            }
             if (event.getServer().getTickCount() % 20 == 0 && overworld.getScoreboard().getObjective("mcb_lobby") != null) {
                 for (ServerPlayer player : overworld.players()) {
                     var jump = player.getEffect(MobEffects.JUMP);
@@ -214,7 +255,7 @@ public final class TerrainMod {
     @SubscribeEvent(priority = EventPriority.LOWEST)
     public void onPlayerDeath(LivingDeathEvent event) {
         if (event.getEntity() instanceof ServerPlayer player) {
-            ArenaMatch.get(player.getServer().overworld()).onDeath(player, event.getSource());
+            MatchManager.get(player.getServer().overworld()).onDeath(player, event.getSource());
         }
     }
 
@@ -224,19 +265,21 @@ public final class TerrainMod {
                 && isDowned(attacker) && !event.getSource().is(DamageTypeTags.IS_EXPLOSION)) {
             event.setCanceled(true);
         } else if (event.getEntity() instanceof ServerPlayer player) {
-            ArenaMatch.get(player.getServer().overworld()).onDamage(event, player);
+            MatchManager.get(player.getServer().overworld()).onDamage(event, player);
         }
     }
 
     @SubscribeEvent
     public void restorePlayerHealthOnLogin(PlayerEvent.PlayerLoggedInEvent event) {
         if (event.getEntity() instanceof ServerPlayer player) {
-            ArenaMatch.get(player.getServer().overworld()).reconcileHealthOnLogin(player);
+            var manager = MatchManager.get(player.getServer().overworld());
+            if (!player.getServer().isDedicatedServer()) manager.room.check(player);
+            manager.reconcileHealthOnLogin(player);
         }
     }
 
     static boolean isDowned(ServerPlayer player) {
-        return ArenaMatch.get(player.getServer().overworld()).isDowned(player);
+        return MatchManager.get(player.getServer().overworld()).isDowned(player);
     }
 
     @SubscribeEvent
@@ -274,7 +317,7 @@ public final class TerrainMod {
     @SubscribeEvent
     public void limitDroppedWeapons(EntityItemPickupEvent event) {
         if (event.getEntity() instanceof ServerPlayer player) {
-            var match = ArenaMatch.get(player.getServer().overworld());
+            var match = MatchManager.get(player.getServer().overworld());
             if (match.isDowned(player) || (match.limitsWeapons(player) && !ArenaWeapons.canCarry(player, event.getItem().getItem()))) {
                 event.setCanceled(true);
             }
@@ -287,11 +330,11 @@ public final class TerrainMod {
             return;
         }
         ServerLevel level = player.serverLevel();
-        if (level.dimension() == ServerLevel.OVERWORLD && ArenaMatch.get(level).canOpenAirdrop(player, event.getPos())) {
+        if (level.dimension() == ServerLevel.OVERWORLD && MatchManager.get(level).canOpenAirdrop(player, event.getPos())) {
             return;
         }
         ArenaTerrain arena = ArenaTerrain.get(level);
-        if ((arena.contains(event.getPos()) || arena.contains(player.blockPosition()))
+        if ((arena.maps.locks(event.getPos()) || arena.contains(event.getPos()) || arena.contains(player.blockPosition()))
                 && isContainer(level, event.getPos())) {
             var block = level.getBlockState(event.getPos());
             if ((block.is(Blocks.CHEST) || block.is(Blocks.TRAPPED_CHEST)) && !player.isSpectator() && !isDowned(player)
@@ -340,6 +383,7 @@ public final class TerrainMod {
             return false;
         }
         ArenaTerrain arena = ArenaTerrain.get(level);
+        if (arena.maps.locks(pos) && !arena.isApplyingSnapshot()) return true;
         if (!arena.contains(pos) || arena.isApplyingSnapshot() || !level.hasChunkAt(pos)) {
             return false;
         }
@@ -359,7 +403,7 @@ public final class TerrainMod {
             return false;
         }
         ArenaTerrain arena = ArenaTerrain.get(level);
-        return arena.contains(pos) && !arena.isApplyingSnapshot() && level.hasChunkAt(pos)
+        return (arena.maps.locks(pos) || arena.contains(pos)) && !arena.isApplyingSnapshot() && level.hasChunkAt(pos)
             && (arena.isRestoring() || isContainer(level, pos));
     }
 
@@ -391,7 +435,7 @@ public final class TerrainMod {
     private static int begin(CommandSourceStack source, int x1, int z1, int x2, int z2) {
         ServerLevel level = source.getLevel();
         ArenaTerrain arena = ArenaTerrain.get(level);
-        if (arena.isOpen()) {
+        if (arena.isOpen() || arena.maps.busy()) {
             source.sendFailure(Component.literal(ArenaMessages.text("terrain_reset_first")));
             return 0;
         }
@@ -407,6 +451,7 @@ public final class TerrainMod {
 
     private static int reset(CommandSourceStack source) {
         ArenaTerrain arena = ArenaTerrain.get(source.getLevel());
+        if (arena.maps.busy() && !arena.nativeRestoring()) return reportFailure(source, arena.maps.status());
         if (matchIsUsing(source.getLevel())) {
             return reportFailure(source, ArenaMessages.text("terrain_match_active"));
         }
@@ -423,7 +468,8 @@ public final class TerrainMod {
 
     private static int scanLoot(CommandSourceStack source) {
         ServerLevel level = source.getLevel();
-        return !matchIsUsing(level) && ArenaTerrain.get(level).startLootScan(level) ? 1 : 0;
+        var arena = ArenaTerrain.get(level);
+        return !matchIsUsing(level) && !arena.maps.busy() && arena.startLootScan(level) ? 1 : 0;
     }
 
     private static int reloadMessages(CommandSourceStack source) {
@@ -448,11 +494,29 @@ public final class TerrainMod {
     }
 
     private static int shrinkGlow(CommandSourceStack source, Boolean enabled) {
-        var match = ArenaMatch.get(source.getServer().overworld());
+        var match = MatchManager.get(source.getServer().overworld());
         if (enabled != null) {
             match.setShrinkGlow(enabled);
         }
         source.sendSuccess(() -> Component.literal(ArenaMessages.text(match.shrinkGlow() ? "round_glow_on" : "round_glow_off")), false);
+        return 1;
+    }
+
+    private static com.mojang.brigadier.builder.LiteralArgumentBuilder<CommandSourceStack> modeChoice(String mode) {
+        return Commands.literal(mode).executes(ctx -> {
+            var source = ctx.getSource();
+            if (!MatchManager.get(source.getServer().overworld()).chooseMode(mode)) {
+                return reportFailure(source, "对局进行中，不能切换模式");
+            }
+            source.sendSuccess(() -> Component.literal("大厅已切换至 " + mode + "，重启或重载配置后恢复默认"), true);
+            return 1;
+        });
+    }
+
+    private static int rating(CommandSourceStack src, boolean top, boolean previous) {
+        var level = src.getServer().overworld();
+        var id = !top && src.getEntity() instanceof ServerPlayer player ? player.getUUID() : null;
+        src.sendSuccess(() -> Component.literal(MatchManager.get(level).rating(level, id, previous)), false);
         return 1;
     }
 
@@ -462,7 +526,7 @@ public final class TerrainMod {
             return reportFailure(source, ArenaMessages.text("round_start_permission"));
         }
         ServerLevel level = source.getServer().overworld();
-        String failure = ArenaMatch.get(level).start(level, player, test);
+        String failure = MatchManager.get(level).start(level, player, test);
         if (failure != null) {
             return reportFailure(source, failure);
         }
@@ -474,7 +538,7 @@ public final class TerrainMod {
             return reportFailure(source, ArenaMessages.text("round_finish_permission"));
         }
         ServerLevel level = source.getServer().overworld();
-        ArenaMatch match = ArenaMatch.get(level);
+        MatchManager match = MatchManager.get(level);
         if (!match.isActive() || test != match.isTesting()) {
             return reportFailure(source, match.isTesting() ? ArenaMessages.text("round_end_test_only")
                 : test ? ArenaMessages.text("round_no_test") : ArenaMessages.text("round_no_match"));
@@ -484,7 +548,7 @@ public final class TerrainMod {
     }
 
     private static boolean matchIsUsing(ServerLevel level) {
-        return level == level.getServer().overworld() && ArenaMatch.get(level).isActive();
+        return level == level.getServer().overworld() && MatchManager.get(level).isActive();
     }
 
     private static int reportFailure(CommandSourceStack source, String message) {
@@ -510,7 +574,7 @@ public final class TerrainMod {
         if (!(event.getEntity() instanceof ServerPlayer player)) {
             return;
         }
-        if (ArenaMatch.get(player.getServer().overworld()).startRescue(player, target)) {
+        if (MatchManager.get(player.getServer().overworld()).startRescue(player, target)) {
             event.setCancellationResult(InteractionResult.SUCCESS);
             event.setCanceled(true);
         } else if (isLootEntity(target)) {
