@@ -62,7 +62,7 @@ public final class PlayerRooms {
 
     void check(ServerPlayer player) {
         if (!host(player) && !allowed(player.getGameProfile().getName())) {
-            player.connection.disconnect(Component.literal("此房间仅限受邀玩家，请让房主使用 /mcmap room invite 玩家名"));
+            player.connection.disconnect(Component.literal("此房间仅限受邀玩家，请让房主在联机菜单中添加你的游戏名"));
         }
     }
 
@@ -78,14 +78,14 @@ public final class PlayerRooms {
     String apply(MinecraftServer server, String op, String name, int port) {
         if (server.isDedicatedServer()) return "失败 · 仅限单人世界房主";
         if (server.isPublished() && !managed && !op.equals("status")) {
-            return "失败 · 当前为原版局域网，请退出存档重进后使用 /mcmap room open";
+            return "失败 · 当前为原版局域网，请退出存档重进后使用好友联机菜单";
         }
         if (op.equals("open") && !server.isPublished()) {
             if (!server.usesAuthentication()) return "失败 · 房间需开启身份验证";
             managed = true;
             if (!server.publishServer(GameType.ADVENTURE, false, port)) {
                 managed = false;
-                return "失败 · 无法开放端口，请换用 /mcmap room open 25567";
+                return "失败 · 无法开放端口，请检查 25566 端口是否可用";
             }
         } else if (op.equals("invite") || op.equals("remove")) {
             if (!validName(name)) return "失败 · 玩家名无效";
@@ -114,8 +114,9 @@ public final class PlayerRooms {
         String status = server.isPublished()
             ? (managed ? "邀请房" : "原版局域网（未启用邀请限制）") + " · 游戏 TCP 127.0.0.1:" + server.getPort()
                 + " · 语音 " + (udp > 0 ? "UDP 127.0.0.1:" + udp : "暂不可用") + " · 退出存档关闭端口"
-            : "未开放 · 使用 /mcmap room open 可开放局域网，穿透需另行配置";
-        return status + " · 邀请名单 " + (guests.isEmpty() ? "空" : String.join(", ", guests));
+            : "未开放 · 点击开放房间，穿透需另行配置";
+        return status + " · 邀请名单 " + (guests.isEmpty() ? "空"
+            : String.join(", ", guests.stream().limit(12).toList()) + (guests.size()>12 ? " 等 "+guests.size()+" 人" : ""));
     }
 
     // Integrated voice chat selects a dynamic socket. Its configured dedicated port is unrelated.

@@ -45,7 +45,6 @@ final class AutoLootScan {
         final ArenaChunkTicket ticket;
         List<Vec3> candidates;
         int placed;
-        int waitingTicks;
 
         ChunkWork(ArenaChunkTicket ticket) {
             this.ticket = ticket;
@@ -90,7 +89,7 @@ final class AutoLootScan {
             if (!work.candidates.isEmpty()) {
                 ChunkPos pos = work.ticket.pos;
                 if (!entitiesReady(level, pos)) {
-                    if (++work.waitingTicks > 200) {
+                    if (work.ticket.expired()) {
                         throw new IllegalStateException("Entities did not load in arena chunk " + pos);
                     }
                     continue;

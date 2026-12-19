@@ -26,7 +26,6 @@ final class GameSession {
     final MatchWorldRules rules = new MatchWorldRules();
     final MatchMode mode;
     private final Runnable dirty;
-    String ratingTable = "";
     int ticks;
     boolean shrinkGlow;
     private Kill firstKill;
@@ -162,7 +161,6 @@ final class GameSession {
 
     void save(CompoundTag root) {
         root.putString("Mode", config.mode());
-        if (!ratingTable.isEmpty()) root.putString("RatingTable", ratingTable);
         root.putInt("MapId", mapId);
         root.putString("SessionConfig", config.encode());
         root.putBoolean("Test", testing);
@@ -208,7 +206,6 @@ final class GameSession {
         var match = new GameSession(id, root.getInt("MapId"), config, root.getBoolean("Test"),
             root.getBoolean("ShrinkGlow"), dirty);
         match.ticks = root.getInt("Ticks");
-        match.ratingTable = root.getString("RatingTable");
         match.rules.load(root);
         if (root.contains("FirstKill", Tag.TAG_COMPOUND)) {
             match.firstKill = Kill.load(root.getCompound("FirstKill"));

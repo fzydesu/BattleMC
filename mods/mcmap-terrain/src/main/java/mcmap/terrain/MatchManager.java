@@ -20,7 +20,9 @@ import static mcmap.terrain.PlayerManager.returnAfterMatch;
 /** Overworld-owned service. Only this class owns the active session and the save slot. */
 final class MatchManager extends SavedData {
     private static final String SAVE_KEY = "mcmap_match";
-    private final RatingBook ratings = new RatingBook();
+    final LobbyPanel panel = new LobbyPanel();
+    String modeId() { return session == null ? next.mode() : session.config.mode(); }
+    CoreConfig settings() { return next; }
     final PlayerRooms room = new PlayerRooms();
     private final PlayerManager players = new PlayerManager();
     private CoreConfig next = CoreConfig.DEFAULTS;
@@ -56,26 +58,14 @@ final class MatchManager extends SavedData {
         return session == null ? ArenaLobby.phase(level) : session.phase();
     }
 
-    private boolean ranked(ServerLevel level) {
-        return level.getServer().isDedicatedServer() && level.getServer().usesAuthentication()
-            && (session == null ? next.ranked() : !session.ratingTable.isEmpty());
-    }
-
-    String rating(ServerLevel level, UUID player, boolean previous) {
-        String mode = session == null ? next.mode() : session.config.mode();
-        var table = RatingBook.key(RatingBook.month().minusMonths(previous ? 1 : 0), mode);
-        String info = player == null ? ratings.top(table) : table + "  " + ratings.score(table, player).display();
-        return (ranked(level) ? "排位 · " : "休闲局不计分 · ") + info;
-    }
-
     String status(ServerLevel level) {
         var current = session == null ? next : session.config;
         int map = session == null ? ArenaLobby.score(level.getScoreboard(), "#selected") : session.mapId;
         return "phase=" + phase(level) + " mode=" + current.mode() + " map=" + map
             + " minimumTeams=" + current.minimumTeams() + " countdown=" + current.countdownSeconds()
-            + " ranked=" + ranked(level) + " grace=" + current.disconnectGraceSeconds()
+            + " grace=" + current.disconnectGraceSeconds()
             + (session == null ? "" : " id=" + session.id + " ticks=" + session.ticks
-                + " players=" + session.participants.size() + " test=" + session.testing);
+                + " players=" + session.participants.size() + " practice=" + session.testing);
     }
 
     boolean chooseMode(String id) {
@@ -113,7 +103,6 @@ final class MatchManager extends SavedData {
         String error = candidate.mode.prepare(level, roster);
         if (error != null) return error;
 
-        if (!test && ranked(level)) candidate.ratingTable = RatingBook.key(RatingBook.month(), next.mode());
         session = candidate;
         roundId = session.id;
         lastResult = null;
@@ -157,7 +146,6 @@ final class MatchManager extends SavedData {
                     players.defer(entry.getKey());
                 }
             }
-            if (completed && ranked(level)) ratings.finish(level, ended, winner);
             session = null;
             setDirty();
             ArenaLobby.reset(level);
@@ -235,7 +223,6 @@ final class MatchManager extends SavedData {
         root.putBoolean("Test", isTesting());
         root.putBoolean("ShrinkGlow", shrinkGlow);
         players.save(root);
-        ratings.save(root);
         if (session != null) session.save(root);
         return root;
     }
@@ -244,7 +231,6 @@ final class MatchManager extends SavedData {
         var match = new MatchManager();
         match.shrinkGlow = root.getBoolean("ShrinkGlow");
         match.players.load(root);
-        match.ratings.load(root);
         if (root.contains("BroadcastId")) match.roundId = root.getString("BroadcastId");
         if (!root.getBoolean("Active") && root.contains("BroadcastResult")) {
             try {

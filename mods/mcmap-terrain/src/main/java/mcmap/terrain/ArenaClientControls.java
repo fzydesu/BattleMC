@@ -25,6 +25,9 @@ public final class ArenaClientControls {
 
     @SubscribeEvent
     public static void tick(TickEvent.ClientTickEvent event) {
+        var mc = Minecraft.getInstance();
+        if (event.phase == TickEvent.Phase.END && mc.player != null && LobbyScreen.KEY.consumeClick() && mc.screen == null)
+            LobbyScreen.send(LobbyPanel.Action.OPEN,"");
         if (event.phase == TickEvent.Phase.START && !Minecraft.getInstance().options.keyUse.isDown()) {
             pickedThisPress = false;
         }

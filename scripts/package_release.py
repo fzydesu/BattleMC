@@ -9,16 +9,11 @@ output = ROOT / "dist" / f"BattleMC-Install-{MOD.removeprefix('mcmap-terrain-').
 build = ROOT / "mods" / "mcmap-terrain" / "build" / "libs" / MOD
 files = [
     ROOT / "LICENSE",
-    ROOT / "README.md",
-    ROOT / "1.1-Alpha-1.md",
-    ROOT / "1.1-Alpha-2.md",
-    ROOT / "1.1-Alpha-3.md",
-    ROOT / "1.1-Beta-1.md",
+    ROOT / "1.0.2-alpha1.md",
     ROOT / "scripts/room_tunnel.py",
     ROOT / "scripts/local_server.py",
     *(p for m in ("tide_court", "sand_post", "neon_dock") for p in
         [ROOT / "examples" / m / "map.json", *sorted((ROOT / "examples" / m / "structures").glob("*.nbt"))]),
-    ROOT / "开发者交接与分支指南.md",
     ROOT / "scripts" / "install.py",
     ROOT / "scripts" / "dependencies.json",
     *(ROOT / "datapacks" / f"{pack}.zip" for pack in PACKS),
@@ -26,7 +21,7 @@ files = [
         "advancedcompass-client.toml", "gd656killicon/presets/91001.json")),
     *(SERVER_TEMPLATE / name for name in (
         "start.bat", "run.bat", "run.sh", "user_jvm_args.txt", "server.properties",
-        "config/tacz-common.toml", "config/voicechat/voicechat-server.properties", "开服说明.md",
+        "config/tacz-common.toml", "config/voicechat/voicechat-server.properties",
         "TaCZ-Loot-Editor.html",
     )),
 ]
@@ -42,11 +37,11 @@ with ZipFile(build) as jar:
         ("MatchManager", "GameSession", "ModeRegistry", "BattleRoyaleMode", "ArenaBroadcast",
          "MapDefinition", "MapRegistry", "MapCommands", "ArenaMaps",
          "TeamRound", "DeathmatchMode", "DemolitionMode", "LootProfile",
-         "mixin/LootDetailMixin", "ArenaNetwork$Roster", "RatingBook", "PlayerRooms", "mixin/RoomAccessMixin")
+         "LobbyPanel", "ArenaNetwork$Roster", "LobbyScreen", "PlayerRooms", "mixin/RoomAccessMixin")
     }
     missing = required - entries
     stale = {name for name in entries if name.startswith(
-        ("mcmap/terrain/ArenaMatch", "mcmap/terrain/CoreGameTests", "mcmap/terrain/MapGameTests",
+        ("mcmap/terrain/RatingBook", "mcmap/terrain/mixin/LootDetailMixin", "mcmap/terrain/ArenaMatch", "mcmap/terrain/CoreGameTests", "mcmap/terrain/MapGameTests",
          "mcmap/terrain/BetaGameTests", "mcmap/terrain/FrameProbe", "mcmap/terrain/ModeGameTests"))}
     if missing or stale:
         raise SystemExit(f"Invalid BattleMC JAR. Missing {sorted(missing)}, stale {sorted(stale)}. Rebuild from clean classes.")
@@ -61,6 +56,6 @@ with ZipFile(ROOT / "datapacks/mcmap-lobby.zip") as lobby:
 output.parent.mkdir(parents=True, exist_ok=True)
 with ZipFile(output, "w", compression=ZIP_DEFLATED) as archive:
     for path in files:
-        archive.write(path, path.relative_to(ROOT).as_posix())
+        archive.write(path, "README.md" if path.name == "1.0.2-alpha1.md" else path.relative_to(ROOT).as_posix())
     archive.write(build, f"binaries/{MOD}")
 print(output)

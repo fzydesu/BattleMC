@@ -17,6 +17,13 @@ final class ArenaChunkTicket {
     final ChunkPos pos;
     private final ServerLevel level;
     private final int requestedAt;
+    private final long requestedTime = System.nanoTime();
+
+    // Fast game loops can advance hundreds of ticks before asynchronous disk reads finish.
+    boolean expired() {
+        return level.getServer().getTickCount() - requestedAt >= LOAD_TIMEOUT_TICKS
+            && System.nanoTime() - requestedTime >= 10_000_000_000L;
+    }
     private final CompletableFuture<LevelChunk> loading;
 
     ArenaChunkTicket(ServerLevel level, ChunkPos pos) {
@@ -37,7 +44,7 @@ final class ArenaChunkTicket {
 
     LevelChunk poll() {
         LevelChunk chunk = loading.getNow(null);
-        if (chunk == null && level.getServer().getTickCount() - requestedAt >= LOAD_TIMEOUT_TICKS) {
+        if (chunk == null && expired()) {
             throw new IllegalStateException("Arena chunk did not load: " + pos);
         }
         return chunk;

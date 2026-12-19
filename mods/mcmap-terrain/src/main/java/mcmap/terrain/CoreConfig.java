@@ -11,7 +11,7 @@ import net.minecraftforge.fml.loading.FMLPaths;
 
 /** Immutable, persisted with each round. Reload only changes subsequent sessions. */
 record CoreConfig(String mode, int countdownSeconds, int disconnectGraceSeconds,
-                  int minimumTeams, List<String> teams, Timers timers, boolean ranked) {
+                  int minimumTeams, List<String> teams, Timers timers) {
     record Timers(int deathmatchSeconds, int scoreLimit, int respawnSeconds,
                   int demolitionSeconds, int objectiveSeconds, int activateSeconds, int cancelSeconds) {
         static final Timers DEFAULT = new Timers(480, 30, 3, 150, 35, 3, 5);
@@ -28,11 +28,11 @@ record CoreConfig(String mode, int countdownSeconds, int disconnectGraceSeconds,
     }
 
     CoreConfig(String mode, int countdownSeconds, int disconnectGraceSeconds, int minimumTeams, List<String> teams) {
-        this(mode, countdownSeconds, disconnectGraceSeconds, minimumTeams, teams, Timers.DEFAULT, false);
+        this(mode, countdownSeconds, disconnectGraceSeconds, minimumTeams, teams, Timers.DEFAULT);
     }
 
     CoreConfig withMode(String id) {
-        return new CoreConfig(id, countdownSeconds, disconnectGraceSeconds, minimumTeams, teams, timers, ranked);
+        return new CoreConfig(id, countdownSeconds, disconnectGraceSeconds, minimumTeams, teams, timers);
     }
 
     private static final Gson JSON = new Gson();

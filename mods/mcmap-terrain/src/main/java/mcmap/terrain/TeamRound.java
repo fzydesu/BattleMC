@@ -142,14 +142,20 @@ abstract class TeamRound implements MatchMode {
                 player.stopRiding();
                 player.setCamera(player);
                 player.setGameMode(GameType.ADVENTURE);
-                player.teleportTo(level, destination.getX() + .5, destination.getY(), destination.getZ() + .5, player.getYRot(), 0);
+                var bounds = ArenaTerrain.get(level).bounds();
+                float yaw = (float)Math.toDegrees(Math.atan2(destination.getX()+.5-bounds.centerX(),
+                    bounds.centerZ()-destination.getZ()-.5));
+                player.teleportTo(level, destination.getX() + .5, destination.getY(), destination.getZ() + .5, yaw, 0);
                 player.setDeltaMovement(Vec3.ZERO);
                 player.fallDistance = 0;
                 if (!p.entered) {
                     PlayerManager.clearInventory(player);
                     ArenaHealth.enter(player);
                     player.setHealth(player.getMaxHealth());
+                    player.getInventory().selected = 0;
                     for (var item : kit) player.getInventory().add(item.copy());
+                    if (!kit.isEmpty() && ArenaWeapons.isGun(kit.get(0)))
+                        player.sendSystemMessage(Component.literal("§e初始武器已发放 · 先按 R 装填弹药，再开火"));
                     player.inventoryMenu.broadcastChanges();
                     p.entered = true;
                     game.changed();
@@ -164,7 +170,7 @@ abstract class TeamRound implements MatchMode {
         if (game.ticks % 10 == 0) {
             int left = game.ticks < 0 ? -game.ticks : remaining();
             int total = game.ticks < 0 ? game.config.countdownTicks() : duration();
-            String text = (game.testing ? "测试 · " : "") + title() + "  " + GameSession.formattedTime(seconds(left));
+            String text = (game.testing ? "练习 · " : "") + title() + "  " + GameSession.formattedTime(seconds(left));
             bar.setName(Component.literal(text));
             bar.setProgress(Math.max(0, Math.min(1, left / (float) total)));
         }

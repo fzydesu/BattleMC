@@ -6,6 +6,13 @@ final class DeathmatchMode extends TeamRound {
     @Override boolean respawns() { return true; }
     @Override int duration() { return timers.deathmatchSeconds() * 20; }
 
+    @Override void update(net.minecraft.server.level.ServerLevel level) {
+        if (game.testing && remaining() <= 0) {
+            game.ticks = 0;
+            game.changed();
+        }
+    }
+
     int points(String side) {
         int total = 0;
         for (var p : game.participants.values()) if (p.team.equals(side)) total += p.kills;

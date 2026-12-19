@@ -37,7 +37,7 @@ def main():
         if re.findall(r"(?m)^\s*"+key+r"\s*=([^\n]*)",text)!=[value]:
             cli.error("请先核对回环服设置 "+key)
     if (folder/"config/battlemc-broadcast.json").exists():
-        cli.error("本机测试服不允许启用导播网络接口")
+        cli.error("本机服务器不允许启用导播网络接口")
     if pending.exists():
         cli.error("有未处理的控制指令，请检查 "+str(pending))
     java="java"

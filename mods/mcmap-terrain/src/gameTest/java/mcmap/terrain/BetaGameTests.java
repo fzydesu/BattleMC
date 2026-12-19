@@ -3,9 +3,7 @@ package mcmap.terrain;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.time.YearMonth;
 import java.util.List;
-import java.util.UUID;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.nbt.CompoundTag;
@@ -16,37 +14,17 @@ import net.minecraftforge.gametest.PrefixGameTestTemplate;
 @PrefixGameTestTemplate(false)
 public final class BetaGameTests {
     @GameTest(template="empty")
-    public static void monthlyRating(GameTestHelper h) {
-        var book = new RatingBook();
-        var a = UUID.randomUUID();
-        var b = UUID.randomUUID();
-        var month = YearMonth.of(2026,12);
-        var key = RatingBook.key(month, ModeRegistry.DEATHMATCH);
-        for (int i=0;i<6;i++) {
-            var game = new GameSession("round"+i, 8, CoreConfig.DEFAULTS.withMode(ModeRegistry.DEATHMATCH), i==0, false, ()->{});
-            game.ratingTable = key;
-            game.participants.put(a, new Participant("mcb_red", "Red"));
-            game.participants.put(b, new Participant("mcb_blue", "Blue"));
-            h.assertTrue(book.settle(game, null).isEmpty(), "cancellation rated");
-            var tag = new CompoundTag();
-            game.save(tag);
-            game = GameSession.load(tag,game.id,()->{});
-            var changes = book.settle(game,"mcb_red");
-            if (i == 0) {
-                h.assertTrue(changes.isEmpty(), "practice rated");
-                continue;
-            }
-            if (i == 1) h.assertTrue(changes.get(a)==24 && changes.get(b)==-24,"bad Elo");
-            var root = new CompoundTag();
-            book.save(root);
-            book = new RatingBook();
-            book.load(root);
-            h.assertTrue(book.settle(game,"mcb_red").isEmpty(), "duplicate settlement after reload");
-            h.assertTrue(book.score(key,a).games()==i && book.top(key).contains("Red") == (i==5),"placement");
-        }
-        h.assertTrue(book.score(RatingBook.key(month.plusMonths(1),ModeRegistry.DEATHMATCH),a).games()==0, "new year");
-        h.assertTrue(book.score(RatingBook.key(month,ModeRegistry.DEMOLITION),a).games()==0, "mode leak");
-        h.assertTrue(book.score(key,a).wins()==5 && book.score(key,b).wins()==0,"history lost");
+    public static void casualOnly(GameTestHelper h) {
+        var server=h.getLevel().getServer();
+        var mcmap=server.getCommands().getDispatcher().getRoot().getChild("mcmap");
+        h.assertTrue(mcmap.getChild("rating")==null, "ranking command still exposed");
+        var previous=CoreConfig.DEFAULTS.encode().replaceFirst("\\{","{\"ranked\":true,");
+        h.assertTrue(!CoreConfig.decode(previous).encode().contains("ranked"),"old config re-enabled rankings");
+        var root=new CompoundTag();
+        root.putString("LastRatedMatch","old");
+        var saved=MatchManager.load(root).save(new CompoundTag());
+        h.assertTrue(!saved.contains("Ratings") && !saved.contains("LastRatedMatch"), "ranking data persisted");
+        h.assertTrue(LobbyPanel.mode("deathmatch").equals("死亡竞赛"), "missing mode");
         h.succeed();
     }
 
@@ -71,7 +49,7 @@ public final class BetaGameTests {
             var dir = src.resolve(id);
             var map = MapDefinition.JSON.fromJson(Files.readString(dir.resolve("map.json")),MapDefinition.class);
             map.checkWorld(level);
-            h.assertTrue(map.tileCount()==16 && map.sites().size()==2 && map.spawns().size()==4, "manifest");
+            h.assertTrue(map.tileCount()==(id.equals("sand_post") ? 64 : 100) && map.sites().size()==2 && map.spawns().size()==4, "manifest");
             var folder = files.folder(id).resolve("structures");
             Files.createDirectories(folder);
             for (int i=0;i<map.tileCount();i++) {

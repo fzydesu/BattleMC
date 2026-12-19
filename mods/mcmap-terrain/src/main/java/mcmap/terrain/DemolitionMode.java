@@ -60,7 +60,7 @@ final class DemolitionMode extends TeamRound {
             if (game.testing) {
                 if (lastTest < 0) {
                     lastTest = game.ticks;
-                    tell(level, cancelled ? "测试解除成功" : active >= 0 ? "测试目标达成" : "测试超时");
+                    tell(level, cancelled ? "解除成功" : active >= 0 ? "目标达成" : "本轮超时");
                 }
                 if (game.ticks - lastTest >= 60) {
                     active = lastTest = -1;
@@ -107,7 +107,7 @@ final class DemolitionMode extends TeamRound {
                 var pos = sites.get(near);
                 String instruction = allowed ? (active < 0 ? "潜行激活" : "潜行解除") : "保护目标";
                 player.displayClientMessage(Component.literal(instruction + " · " + label(near) + "  "
-                    + pos.toShortString() + "  " + (int)Math.ceil(Math.sqrt(dist)) + " 格"), true);
+                    + bearing(player,pos) + "  " + (int)Math.ceil(Math.sqrt(dist)) + " 格"), true);
             }
         }
         if (selected == null) {
@@ -127,11 +127,18 @@ final class DemolitionMode extends TeamRound {
         if (active < 0) {
             active = index;
             deadline = game.ticks + duration();
-            tell(level, label(active) + " 已激活，" + (game.testing ? "继续潜行可测试解除" : "防守方可在目标点潜行解除"));
+            tell(level, label(active) + " 已激活，" + (game.testing ? "继续潜行可解除" : "防守方可在目标点潜行解除"));
         } else {
             cancelled = true;
         }
         game.changed();
+    }
+
+    private static String bearing(ServerPlayer p, BlockPos target) {
+        double dx = target.getX()+.5-p.getX(), dz = target.getZ()+.5-p.getZ();
+        if (dx*dx+dz*dz <= 9) return "目标区域";
+        double angle = Math.atan2(-dx,dz) - Math.toRadians(p.getYRot());
+        return List.of("↑","↗","→","↘","↓","↙","←","↖").get(Math.floorMod((int)Math.round(angle*4/Math.PI),8));
     }
 
     private double distance(ServerPlayer player, int i) {

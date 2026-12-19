@@ -14,7 +14,7 @@ import net.minecraftforge.network.PacketDistributor;
 import net.minecraftforge.network.simple.SimpleChannel;
 
 final class ArenaNetwork {
-    private static final String VERSION = "4";
+    private static final String VERSION = "5";
     static final SimpleChannel CHANNEL = NetworkRegistry.newSimpleChannel(
         new ResourceLocation("mcmap_terrain", "controls"), () -> VERSION, VERSION::equals, VERSION::equals);
 
@@ -35,6 +35,24 @@ final class ArenaNetwork {
     private ArenaNetwork() {}
 
     static void register() {
+        CHANNEL.messageBuilder(LobbyPanel.Request.class, 3, NetworkDirection.PLAY_TO_SERVER)
+            .encoder((r,b) -> b.writeEnum(r.action()).writeUtf(r.name(),16))
+            .decoder(b -> new LobbyPanel.Request(b.readEnum(LobbyPanel.Action.class),b.readUtf(16)))
+            .consumerMainThread((r,ctx) -> {
+                var player = ctx.get().getSender();
+                if (player != null) LobbyPanel.handle(player,r,false);
+            }).add();
+        CHANNEL.messageBuilder(LobbyPanel.State.class, 4, NetworkDirection.PLAY_TO_CLIENT)
+            .encoder((s,b) -> {
+                b.writeBoolean(s.open()); b.writeBoolean(s.manager()); b.writeBoolean(s.host());
+                b.writeBoolean(s.active()); b.writeBoolean(s.pending()); b.writeBoolean(s.solo());
+                b.writeBoolean(s.busy()); b.writeUtf(s.mode()); b.writeUtf(s.map()); b.writeUtf(s.phase());
+                b.writeUtf(s.team()); b.writeUtf(s.notice());
+            })
+            .decoder(b -> new LobbyPanel.State(b.readBoolean(),b.readBoolean(),b.readBoolean(),b.readBoolean(),
+                b.readBoolean(),b.readBoolean(),b.readBoolean(),b.readUtf(),b.readUtf(),b.readUtf(),b.readUtf(),b.readUtf()))
+            .consumerMainThread((s,ctx) -> DistExecutor.unsafeRunWhenOn(Dist.CLIENT,
+                () -> () -> LobbyScreen.accept(s))).add();
         CHANNEL.messageBuilder(Roster.class, 2, NetworkDirection.PLAY_TO_CLIENT)
             .encoder((roster, buf) -> {
                 buf.writeVarInt(roster.friendly().size());

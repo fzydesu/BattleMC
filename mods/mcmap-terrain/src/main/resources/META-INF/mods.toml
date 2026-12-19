@@ -6,7 +6,7 @@ license="MIT"
 modId="mcmap_terrain"
 version="${file.jarVersion}"
 displayName="BattleMC"
-description='''Team battle royale, deathmatch and demolition with private rooms, monthly ratings and arena restoration.'''
+description='''Team battle royale, deathmatch and demolition with private rooms and arena restoration.'''
 displayTest="IGNORE_SERVER_VERSION"
 
 [[dependencies.mcmap_terrain]]

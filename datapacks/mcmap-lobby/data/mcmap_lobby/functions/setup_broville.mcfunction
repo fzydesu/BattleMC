@@ -14,7 +14,8 @@ execute in minecraft:overworld run setblock 1218 70 809 minecraft:oak_wall_sign[
 execute in minecraft:overworld run setblock 1218 70 810 minecraft:oak_wall_sign[facing=west]
 execute in minecraft:overworld run setblock 1218 69 809 minecraft:oak_wall_sign[facing=west]
 execute in minecraft:overworld run setblock 1218 69 810 minecraft:oak_wall_sign[facing=west]
-execute in minecraft:overworld run setworldspawn 1216 69 808 0
+execute in minecraft:overworld run setblock 1219 71 808 minecraft:emerald_block
+execute in minecraft:overworld run setworldspawn 1215 69 808 -90
 gamerule spawnRadius 0
 mcmap messages sync
 function mcmap_lobby:install_signs

@@ -15,7 +15,7 @@ abstract class RoomAccessMixin {
     @Inject(method = "canPlayerLogin", at = @At("HEAD"), cancellable = true)
     private void mcmap$checkInvite(SocketAddress address, GameProfile profile, CallbackInfoReturnable<Component> result) {
         if (!PlayerRooms.invited(((PlayerList)(Object)this).getServer(), profile.getName())) {
-            result.setReturnValue(Component.literal("请让房主先使用 /mcmap room invite 玩家名"));
+            result.setReturnValue(Component.literal("请让房主在联机菜单中邀请你"));
         }
     }
 }

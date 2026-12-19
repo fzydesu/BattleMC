@@ -15,7 +15,7 @@ public final class GroundLootDisplay {
 
     public static int renderLimitSquared(Display.ItemDisplay display) {
         return switch (marker(display)) {
-            case PRIMARY_MARKER -> 16 * 16;
+            case PRIMARY_MARKER -> 32 * 32;
             case EXTRA_MARKER -> 6 * 6;
             default -> 0;
         };

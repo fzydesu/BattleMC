@@ -43,7 +43,6 @@ final class ArenaMaps {
     // Keep a bounded prefix of preflight results, never across two jobs.
     private final Map<Integer, MapRegistry.CheckedTile> decoded = new HashMap<>();
     private long decodedBytes;
-    private int entityWait;
     private long writes;
     private long compared;
     private Path staging;
@@ -135,6 +134,13 @@ final class ArenaMaps {
         decodedBytes = 0;
         writes = compared = 0;
         arena.setDirty();
+    }
+
+    String progress() {
+        if (!busy() || paused()) return "";
+        if (scanning() && arena.lootPhase()!=3) return "扫描物资";
+        return (scanning() ? "布点 " : placing ? "放置 " : "校验 ") + cursor + "/"
+            + (scanning() ? target.markers().size() : indices.length);
     }
 
     String status() {
@@ -232,7 +238,7 @@ final class ArenaMaps {
                 announce(level, last);
             } else {
                 arena.setDirty();
-                announce(level, status() + "，修复后执行 /mcmap map retry");
+                announce(level, status() + "，修复后点击加载地图重试");
             }
         }
     }
@@ -256,7 +262,7 @@ final class ArenaMaps {
             var chunk = new ChunkPos(point);
             if (ticket(level, chunk).poll() == null) return;
             if (!AutoLootScan.entitiesReady(level, chunk)) {
-                if (++entityWait > 200) throw new IOException("点位区块实体加载超时 " + chunk);
+                if (ticket(level, chunk).expired()) throw new IOException("点位区块实体加载超时 " + chunk);
                 return;
             }
             var functions = level.getServer().getFunctions();
@@ -312,7 +318,6 @@ final class ArenaMaps {
     }
 
     void release() {
-        entityWait = 0;
         tickets.values().forEach(ArenaChunkTicket::release);
         tickets.clear();
     }
@@ -320,8 +325,9 @@ final class ArenaMaps {
     private void complete(ServerLevel level) {
         last = (scanning() ? "READY" : action.name()) + " " + target.id() + " 完成，结构数 " + indices.length
             + (compared == 0 ? "" : "，模板写入 " + writes + "/" + compared);
+        String notice = target.name() + (scanning() ? " 已就绪" : restoring() ? " 已恢复" : " 已完成");
         clear();
-        announce(level, last);
+        announce(level, notice);
     }
 
     private static void announce(ServerLevel level, String message) {

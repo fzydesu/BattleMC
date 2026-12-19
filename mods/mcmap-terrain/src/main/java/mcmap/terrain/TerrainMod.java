@@ -124,11 +124,6 @@ public final class TerrainMod {
         event.getDispatcher().register(Commands.literal("mcmap")
             .then(MapCommands.commands())
             .then(PlayerRooms.commands())
-            .then(Commands.literal("rating")
-                .executes(ctx -> rating(ctx.getSource(), false, false))
-                .then(Commands.literal("top").executes(ctx -> rating(ctx.getSource(), true, false)))
-                .then(Commands.literal("previous").executes(ctx -> rating(ctx.getSource(), false, true))
-                    .then(Commands.literal("top").executes(ctx -> rating(ctx.getSource(), true, true)))))
             .then(Commands.literal("mode").requires(source -> source.hasPermission(2))
                 .then(modeChoice(ModeRegistry.BATTLE_ROYALE))
                 .then(modeChoice(ModeRegistry.DEATHMATCH))
@@ -182,11 +177,11 @@ public final class TerrainMod {
                 .then(Commands.literal("phase").executes(context ->
                     MatchManager.get(context.getSource().getServer().overworld()).isActive() ? 1 : 0))
                 .then(Commands.literal("start").executes(context -> startMatch(context.getSource(), false)))
-                .then(Commands.literal("test_start").executes(context -> startMatch(context.getSource(), true)))
+                .then(Commands.literal("practice").executes(context -> startMatch(context.getSource(), true)))
                 .then(Commands.literal("shrink_glow").executes(context -> shrinkGlow(context.getSource(), null))
                     .then(Commands.argument("enabled", BoolArgumentType.bool()).executes(context ->
                         shrinkGlow(context.getSource(), BoolArgumentType.getBool(context, "enabled")))))
-                .then(Commands.literal("test_end").executes(context -> finishMatch(context.getSource(), true))))
+                .then(Commands.literal("leave").executes(context -> finishMatch(context.getSource(), true))))
             .then(Commands.literal("forceend").requires(source -> source.hasPermission(2))
                 .executes(context -> finishMatch(context.getSource(), false))));
     }
@@ -214,6 +209,7 @@ public final class TerrainMod {
             }
             var match = MatchManager.get(overworld);
             match.tick(overworld);
+            match.panel.tick(overworld,match);
             if (broadcast != null && event.getServer().getTickCount() % 10 == 0) {
                 broadcast.offer(match.broadcast(overworld));
             }
@@ -274,7 +270,10 @@ public final class TerrainMod {
         if (event.getEntity() instanceof ServerPlayer player) {
             var manager = MatchManager.get(player.getServer().overworld());
             if (!player.getServer().isDedicatedServer()) manager.room.check(player);
+            LobbyPanel.setupCopy(player);
             manager.reconcileHealthOnLogin(player);
+            if (player.getServer().overworld().getScoreboard().getObjective("mcb_lobby") != null)
+                player.sendSystemMessage(Component.literal("§bBattleMC §f右键大厅告示牌或按 J 打开菜单。单人直接开始，多人请先选队。开局将清空背包。"));
         }
     }
 
@@ -330,6 +329,11 @@ public final class TerrainMod {
             return;
         }
         ServerLevel level = player.serverLevel();
+        if (event.getHand() == net.minecraft.world.InteractionHand.MAIN_HAND && LobbyPanel.click(player,event.getPos())) {
+            event.setCancellationResult(net.minecraft.world.InteractionResult.SUCCESS);
+            event.setCanceled(true);
+            return;
+        }
         if (level.dimension() == ServerLevel.OVERWORLD && MatchManager.get(level).canOpenAirdrop(player, event.getPos())) {
             return;
         }
@@ -511,13 +515,6 @@ public final class TerrainMod {
             source.sendSuccess(() -> Component.literal("大厅已切换至 " + mode + "，重启或重载配置后恢复默认"), true);
             return 1;
         });
-    }
-
-    private static int rating(CommandSourceStack src, boolean top, boolean previous) {
-        var level = src.getServer().overworld();
-        var id = !top && src.getEntity() instanceof ServerPlayer player ? player.getUUID() : null;
-        src.sendSuccess(() -> Component.literal(MatchManager.get(level).rating(level, id, previous)), false);
-        return 1;
     }
 
     private static int startMatch(CommandSourceStack source, boolean test) {

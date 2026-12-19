@@ -17,6 +17,5 @@
     "objectiveSeconds": 35,
     "activateSeconds": 3,
     "cancelSeconds": 5
-  },
-  "ranked": false
+  }
 }
