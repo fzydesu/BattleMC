@@ -1,8 +1,9 @@
-"""Build the original 48x48 Tide Court example using Java 1.20.1 structure NBT."""
+"""Build the original 160x160 Tide Court example using Java 1.20.1 structure NBT."""
 from pathlib import Path
 import gzip
 import json
 import struct
+from arena_layout import street_points
 
 ROOT = Path(__file__).resolve().parents[1] / "examples/tide_court"
 blocks = {}
@@ -107,16 +108,68 @@ def tile(tx, tz):
     return gzip.compress(data, mtime=0)
 
 
-if __name__ == "__main__":
+def build():
+    from collections import deque
     design()
-    assert all(0 <= x < 48 and 0 <= z < 48 and 0 <= y < 16 for x, y, z in blocks)
-    (ROOT / "structures").mkdir(parents=True, exist_ok=True)
-    for tx in range(3):
-        for tz in range(3):
-            (ROOT / f"structures/{tx}_0_{tz}.nbt").write_bytes(tile(tx, tz))
-    manifest = dict(format=1, id="tide_court", number=7, name="潮汐庭院", author="BattleMC",
-                    version="1", origin=point(1408, 64, 800), size=point(48, 16, 48), spawns=spawns,
-                    markers=markers, indoorPercent=1.0, outdoorPercent=0.3, enabled=True,
-                    sites=[point(11, 2, 36), point(36, 2, 11)],
-                    loot=dict(dropPercent=85, categories=[38, 26, 8, 13, 5, 10], tiers=[8, 22, 35, 35]))
-    (ROOT / "map.json").write_text(json.dumps(manifest, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    courtyard=blocks.copy()
+    blocks.clear()
+    fill(0,0,0,159,0,159,"deepslate_tiles")
+    fill(0,1,0,159,1,159,"smooth_sandstone")
+    for i in range(160):
+        for j in (0,159):
+            for x,z in [(i,j),(j,i)]:
+                fill(x,2,z,x,5,z,"dark_prismarine")
+                if i%8==0:
+                    blocks[x,5,z]="sea_lantern"
+        for j in (5,50,53,106,109,154):
+            blocks[i,1,j]=blocks[j,1,i]="warped_planks"
+    # Five courts separated by two promenades and four open loading piers.
+    for sx,sz in [(56,56),(2,2),(110,2),(2,110),(110,110)]:
+        for (x,y,z),block in courtyard.items():
+            if 0<x<47 and 0<z<47:
+                blocks[sx+x,y,sz+z]=block
+    for u in (18,40,119,141):
+        for v in (61,79,98):
+            for x,z in [(u,v),(v,u)]:
+                fill(x-5,1,z-5,x+5,1,z+5,"prismarine_bricks")
+                for dx in (-4,4):
+                    for dz in (-4,4):
+                        fill(x+dx,2,z+dz,x+dx,6,z+dz,"stripped_jungle_log")
+                        blocks[x+dx,6,z+dz]="sea_lantern"
+                fill(x-5,7,z-5,x+5,7,z+5,"dark_prismarine")
+                fill(x-3,7,z-3,x+3,7,z+3,"cyan_stained_glass")
+                fill(x-2,2,z-1,x+2,3,z+1,"jungle_planks")
+                fill(x-1,4,z-1,x+1,4,z+1,"moss_block")
+    starts=[(6,6),(153,6),(153,153),(6,153)]
+    goals=[(53,106),(106,53)]
+    for (x,z),color in zip(goals,("orange","light_blue")):
+        for i in range(-3,4):
+            for j in range(-3,4):
+                if 7<=i*i+j*j<=12:
+                    blocks[x+i,1,z+j]=color+"_concrete"
+        blocks[x,1,z]="sea_lantern"
+    reach=set()
+    q=deque([starts[0]])
+    while q:
+        x,z=q.popleft()
+        if (x,z) in reach or not (0<x<159 and 0<z<159):
+            continue
+        if any(blocks.get((x,y,z),"air")!="air" for y in (2,3)):
+            continue
+        reach.add((x,z))
+        q.extend([(x-1,z),(x+1,z),(x,z-1),(x,z+1)])
+    assert all(p in reach for p in starts+goals)
+    (ROOT / "structures").mkdir(parents=True,exist_ok=True)
+    for tx in range(10):
+        for tz in range(10):
+            (ROOT / f"structures/{tx}_0_{tz}.nbt").write_bytes(tile(tx,tz))
+    manifest=dict(format=1,id="tide_court",number=7,name="潮汐庭院",author="BattleMC",
+                  version="2",origin=point(1408,64,800),size=point(160,16,160),
+                  spawns=[point(x,2,z) for x,z in starts],markers=[point(x,2,z) for x,z in street_points(reach,starts+goals)],
+                  indoorPercent=0,outdoorPercent=0,enabled=True,sites=[point(x,2,z) for x,z in goals],
+                  loot=dict(dropPercent=85,categories=[38,26,8,13,5,10],tiers=[8,22,35,35]))
+    (ROOT/"map.json").write_text(json.dumps(manifest,ensure_ascii=False,indent=2)+"\n",encoding="utf8")
+
+
+if __name__=="__main__":
+    build()

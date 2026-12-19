@@ -2,6 +2,7 @@
 from collections import deque
 import json
 import build_courtyard as model
+from arena_layout import street_points
 
 blocks, fill, point = model.blocks, model.fill, model.point
 spawns = [(5, 5), (58, 5), (58, 58), (5, 58)]
@@ -196,12 +197,7 @@ def build(design, identifier, number, name, size, origin_x, origin_z, rates):
         reachable.add((x,z))
         queue.extend([(x-1,z),(x+1,z),(x,z-1),(x,z+1)])
     assert all(p in reachable for p in spawns+sites)
-    markers=[]
-    for x in range(7,size-5,11):
-        for z in range(7,size-5,11):
-            if (x,z) in reachable and all((a-x)**2+(b-z)**2>9 for a,b in spawns+sites):
-                markers.append(point(x,2,z))
-    assert len(markers)>=90
+    markers=[point(x,2,z) for x,z in street_points(reachable,spawns+sites)]
     folder=model.ROOT.parent/identifier
     (folder/"structures").mkdir(parents=True,exist_ok=True)
     for x in range(size//16):
@@ -210,12 +206,12 @@ def build(design, identifier, number, name, size, origin_x, origin_z, rates):
     manifest=dict(format=1,id=identifier,number=number,name=name,author="BattleMC",version="2",
         origin=point(origin_x,64,origin_z),size=point(size,16,size),enabled=True,
         spawns=[point(x,2,z) for x,z in spawns],sites=[point(x,2,z) for x,z in sites],
-        markers=markers,indoorPercent=0.55,outdoorPercent=0.18,
+        markers=markers,indoorPercent=0,outdoorPercent=0,
         loot=dict(dropPercent=82,categories=rates,tiers=[8,22,36,34]))
     (folder/"map.json").write_text(json.dumps(manifest,ensure_ascii=False,indent=2)+"\n",encoding="utf8")
     print(identifier,len(reachable),len(markers))
 
 
 if __name__=="__main__":
-    build(desert,"sand_post",8,"赤沙驿站",128,1536,640,[35,30,10,11,5,9])
+    build(desert,"sand_post",8,"赤沙驿站",160,1536,640,[35,30,10,11,5,9])
     build(port,"neon_dock",9,"霓虹货港",160,1472,960,[40,26,9,12,5,8])

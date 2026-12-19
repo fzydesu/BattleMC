@@ -45,6 +45,21 @@ final class ArenaAirdrops {
         var bounds = arena.bounds();
         double radius = Math.max(0, BattleRoyaleZone.circleWidth(startingWidth, seconds + 120) / 2 - 3);
         var random = level.getRandom();
+        var map = arena.maps.active();
+        if (map!=null && map.format()==2) {
+            // A canopy can be 200 blocks above the street. Place crates beside reachable pickups.
+            var shuffled = new ArrayList<>(map.markers());
+            java.util.Collections.shuffle(shuffled,new java.util.Random(random.nextLong()));
+            for (var marker:shuffled) for (var direction:Direction.Plane.HORIZONTAL) {
+                var pos=map.absolute(marker).relative(direction);
+                if (Math.abs(pos.getX()+.5-safeCenter.x)>radius || Math.abs(pos.getZ()+.5-safeCenter.z)>radius
+                        || !level.isEmptyBlock(pos) || !level.isEmptyBlock(pos.above())
+                        || !level.getBlockState(pos.below()).isFaceSturdy(level,pos.below(),Direction.UP)
+                        || landed.contains(pos)) continue;
+                if (placeCrate(level,arena,random,pos)) return pos;
+            }
+            return null;
+        }
         BlockPos waterFallback = null;
         for (int attempt = 0; attempt < 16; attempt++) {
             var pos = findPosition(level, bounds, random, safeCenter, radius, attempt < 10 ? Math.min(24, radius / 2) : 1);

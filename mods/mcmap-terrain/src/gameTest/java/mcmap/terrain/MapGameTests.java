@@ -237,10 +237,10 @@ public class MapGameTests {
             if (arena.maps.paused()) h.fail(arena.maps.status());
             if (arena.maps.busy()) return;
             h.assertTrue(manager.phase(level) == ArenaLobby.Phase.READY, arena.maps.status());
-            h.assertTrue(level.getBlockState(new BlockPos(1419, 76, 811)).is(Blocks.GOLD_BLOCK), "roof");
+            h.assertTrue(level.getBlockState(new BlockPos(1475, 76, 867)).is(Blocks.GOLD_BLOCK), "roof");
             int auto = ArenaLobby.score(board, "#auto");
             h.assertTrue(board.getOrCreatePlayerScore("$rolled", board.getObjective("mcb_test")).getScore()
-                == auto + 20, "marker count");
+                == auto + 144, "marker count");
             h.assertTrue(arena.loot(level).dropPercent() == 0 && arena.loot(level).weights(true)[0] == 38, "profile overrides");
             h.assertTrue(command(level, "mcmap mode demolition") == 1, "select demolition");
             h.assertTrue(manager.start(level, player, true) == null, "example start");

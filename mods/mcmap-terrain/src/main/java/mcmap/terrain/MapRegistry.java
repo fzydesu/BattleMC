@@ -92,7 +92,7 @@ final class MapRegistry {
         NbtIo.writeCompressed(template.save(new CompoundTag()), temp.resolve("structures").resolve(tile.file()).toFile());
     }
 
-    record CheckedTile(StructureTemplate template, String hash, long nbtBytes) {}
+    record CheckedTile(StructureTemplate template, String hash, long nbtBytes, ColumnTile column) {}
 
     CheckedTile read(ServerLevel level, MapDefinition map, MapDefinition.Tile tile, CheckedTile cached) throws IOException {
         Path dir = folder(map.id()).resolve("structures");
@@ -119,6 +119,10 @@ final class MapRegistry {
         var palette = tag.getList("palette", Tag.TAG_COMPOUND);
         var size = tile.size();
         int volume = size.getX() * size.getY() * size.getZ();
+        if (map.format()==2) {
+            var column = ColumnTile.decode(level, tile, tag);
+            return new CheckedTile(null, hash, budget.getUsage(), column);
+        }
         if (tag.contains("palettes") || palette.isEmpty() || blocks.size() != volume) {
             throw new IOException("结构需为单调色板且必须包含空气 " + tile.file());
         }
@@ -144,7 +148,7 @@ final class MapRegistry {
         var template = new StructureTemplate();
         template.load(level.registryAccess().lookupOrThrow(Registries.BLOCK), tag);
         if (!template.getSize().equals(size)) throw new IOException("结构尺寸不符 " + tile.file());
-        return new CheckedTile(template, hash, budget.getUsage());
+        return new CheckedTile(template, hash, budget.getUsage(), null);
     }
 
     // Runtime-only processor. Containers and other block entities must replay their NBT,
@@ -176,6 +180,7 @@ final class MapRegistry {
         var options = new StructurePlaceSettings().setIgnoreEntities(true).setKeepLiquids(false)
             .setKnownShape(true).addProcessor(difference);
         int flags = Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE | Block.UPDATE_SUPPRESS_DROPS;
+        if (checked.column()!=null) return checked.column().place(level, tile, flags);
         if (!checked.template().placeInWorld(level, tile.start(), tile.start(), options, level.getRandom(), flags)) {
             throw new IOException("结构放置失败 " + tile.file());
         }

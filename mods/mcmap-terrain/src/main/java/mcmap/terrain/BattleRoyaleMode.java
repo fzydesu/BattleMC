@@ -107,6 +107,9 @@ final class BattleRoyaleMode implements MatchMode {
         drop = plannedDrops.values().iterator().next();
         startingWidth = Math.min(bounds.maxX() - bounds.minX() + 1, bounds.maxZ() - bounds.minZ() + 1);
         circleCenters = randomCircleCenters(bounds, startingWidth, level.getRandom());
+        if (map!=null && map.format()==2 && !map.markers().isEmpty()) {
+            circleCenters = BattleRoyaleZone.groundFinal(circleCenters,map,startingWidth);
+        }
         return null;
     }
 
@@ -168,6 +171,13 @@ final class BattleRoyaleMode implements MatchMode {
         sidebar.clear();
     }
 
+    private static Vec3 streetDrop(ServerLevel level, EntityDimensions body, double x, double z) {
+        var map = ArenaTerrain.get(level).maps.active();
+        if (map!=null && map.format()==2 && level.getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING,
+                (int)Math.floor(x),(int)Math.floor(z))>map.origin().y()+16) return null;
+        return ArenaPositions.dropAbove(level,body,x,z);
+    }
+
     @Override
     public String redeploy(ServerLevel level, ServerPlayer player, Vec2 requested) {
         var participant = participants.get(player.getUUID());
@@ -184,16 +194,16 @@ final class BattleRoyaleMode implements MatchMode {
             if (Math.abs(requested.x - center.x) > radius || Math.abs(requested.y - center.z) > radius) {
                 return "round_redeploy_outside";
             }
-            destination = ArenaPositions.dropAbove(level, body, requested.x, requested.y);
+            destination = streetDrop(level,body,requested.x,requested.y);
         } else {
             var random = level.getRandom();
             destination = null;
             for (int attempt = 0; attempt < 8 && destination == null && radius > 0; attempt++) {
                 double x = center.x + (random.nextDouble() * 2 - 1) * radius;
                 double z = center.z + (random.nextDouble() * 2 - 1) * radius;
-                destination = ArenaPositions.dropAbove(level, body, x, z);
+                destination = streetDrop(level,body,x,z);
             }
-            if (destination == null) destination = ArenaPositions.dropAbove(level, body, center.x, center.z);
+            if (destination == null) destination = streetDrop(level,body,center.x,center.z);
         }
         if (destination == null) return "round_redeploy_blocked";
         beginDescent(level, player, participant, destination);
@@ -429,7 +439,12 @@ final class BattleRoyaleMode implements MatchMode {
 
     private void beginDescent(ServerLevel level, ServerPlayer player, Participant participant, Vec3 destination) {
         player.stopRiding();
-        player.teleportTo(level, destination.x, destination.y, destination.z, player.getYRot(), 20);
+        var arena = ArenaTerrain.get(level);
+        var bounds = arena.bounds();
+        boolean faceCenter = !participant.entered && arena.maps.active() != null;
+        float yaw = faceCenter ? (float)Math.toDegrees(Math.atan2(destination.x - bounds.centerX(),
+                bounds.centerZ() - destination.z)) : player.getYRot();
+        player.teleportTo(level, destination.x, destination.y, destination.z, yaw, faceCenter ? 38 : 20);
         player.setOnGround(false);
         player.setDeltaMovement(Vec3.ZERO);
         player.hurtMarked = true;

@@ -29,7 +29,7 @@ final class ArenaChunkTicket {
     ArenaChunkTicket(ServerLevel level, ChunkPos pos) {
         this.level = level;
         this.pos = pos;
-        requestedAt = level.getServer().getTickCount();
+        renewedAt = requestedAt = level.getServer().getTickCount();
         var chunks = level.getChunkSource();
         chunks.addRegionTicket(TICKET, pos, 0, pos);
         LevelChunk ready = chunks.getChunkNow(pos.x, pos.z);
@@ -42,7 +42,20 @@ final class ArenaChunkTicket {
                 }));
     }
 
+    // Keep an in-flight ticket alive until both timeout conditions are met.
+    // Fast servers can otherwise evict a prefetched chunk while IO is still pending.
+    private int renewedAt;
+
+    void refresh() {
+        int tick = level.getServer().getTickCount();
+        if (tick - renewedAt >= LOAD_TIMEOUT_TICKS / 3) {
+            level.getChunkSource().addRegionTicket(TICKET, pos, 0, pos);
+            renewedAt = tick;
+        }
+    }
+
     LevelChunk poll() {
+        refresh();
         LevelChunk chunk = loading.getNow(null);
         if (chunk == null && expired()) {
             throw new IllegalStateException("Arena chunk did not load: " + pos);

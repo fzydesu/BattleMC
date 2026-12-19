@@ -38,7 +38,7 @@ final class LobbyPanel {
         if (!java.nio.file.Files.isRegularFile(flag) || MatchManager.get(level).isActive()
                 || level.getScoreboard().getObjective("mcb_lobby")==null) return;
         try {
-            if (!java.nio.file.Files.readString(flag).equals("BattleMC-1.0.2-alpha1")) return;
+            if (!java.nio.file.Files.readString(flag).equals("BattleMC-1.0.2-alpha1-Xmas")) return;
             level.getChunk(1214>>4,804>>4);
             level.getChunk(1218>>4,808>>4);
             if (!lobby(level)) {
@@ -51,8 +51,8 @@ final class LobbyPanel {
                 notify(player,"大厅未能加载，请重新进入存档");
                 return;
             }
-            var map = ArenaTerrain.get(level).maps.registry(level).get(8);
-            if (map!=null && map.enabled()) ArenaMaps.score(level,"#selected",8);
+            var map = ArenaTerrain.get(level).maps.registry(level).get(10);
+            if (map!=null && map.enabled()) ArenaMaps.score(level,"#selected",10);
             else if (ArenaTerrain.get(level).maps.registry(level).get(7)!=null) ArenaMaps.score(level,"#selected",7);
             player.teleportTo(level,1215.5,69,808.5,-90,8);
             player.setGameMode(net.minecraft.world.level.GameType.ADVENTURE);
