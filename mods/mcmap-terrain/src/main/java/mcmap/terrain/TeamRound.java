@@ -59,7 +59,8 @@ abstract class TeamRound implements MatchMode {
         var body = roster.get(0).getDimensions(Pose.STANDING);
         for (int i = 0; i < sides.size(); i++) {
             if (game.testing && i > 0) break;
-            var point = map != null && map.spawns().size() >= sides.size()
+            var district = District.get(game.mapId);
+            var point = district != null ? district.point(level,i) : map != null && map.spawns().size() >= sides.size()
                 ? map.absolute(map.spawns().get(i * map.spawns().size() / sides.size()))
                 : surface(level, bounds, (i == 0 || i == 3) ? .15 : .85, (i == 0 || i == 2) ? .15 : .85);
             var safe = floor(level, point, body);

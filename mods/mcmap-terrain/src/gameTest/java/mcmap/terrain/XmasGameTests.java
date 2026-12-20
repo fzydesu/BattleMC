@@ -16,6 +16,35 @@ import net.minecraftforge.gametest.PrefixGameTestTemplate;
 @GameTestHolder("mcmap_terrain")
 @PrefixGameTestTemplate(false)
 public final class XmasGameTests {
+    @GameTest(template="empty",batch="district",timeoutTicks=1800)
+    public static void districtLoad(GameTestHelper h) throws Exception {
+        var level=h.getLevel();
+        var arena=ArenaTerrain.get(level);
+        var board=level.getScoreboard();
+        for (String key:List.of("mcb_lobby","mcb_test")) if (board.getObjective(key)==null)
+            board.addObjective(key,ObjectiveCriteria.DUMMY,Component.literal(key),ObjectiveCriteria.RenderType.INTEGER);
+        h.assertTrue(District.ALL.size()==128,"district count");
+        for (var d:District.ALL) {
+            h.assertTrue(District.get(d.number())==d && District.find(d.code())==d,"district identity");
+            for (int i=0;i<12;i+=2) {
+                int x=d.anchors()[i], z=d.anchors()[i+1];
+                h.assertTrue(x>=d.x() && x<=d.east() && z>=d.z() && z<=d.south(),"anchor "+d.code());
+            }
+        }
+        var target=District.find("C05");
+        var server=level.getServer();
+        var source=server.createCommandSourceStack().withLevel(level);
+        h.assertTrue(server.getCommands().performPrefixedCommand(source,"mcmap map load C05")>0,"request");
+        h.onEachTick(()->{
+            if (ArenaLobby.phase(level)!=ArenaLobby.Phase.READY) return;
+            var b=arena.bounds();
+            h.assertTrue(b.minX()==target.x() && b.maxZ()==target.south(),"bounds");
+            h.assertTrue(ArenaLobby.score(board,"#prepared")==target.number(),"prepared");
+            ArenaLobby.reset(level);
+            h.succeed();
+        });
+    }
+
     @GameTest(template="empty",batch="xmas",timeoutTicks=9000)
     public static void bothArenas(GameTestHelper h) throws Exception {
         var level=h.getLevel();

@@ -18,9 +18,9 @@ import net.minecraftforge.network.PacketDistributor;
 /** Per-world controls. All admission and authority checks are made on the server. */
 final class LobbyPanel {
     enum Action { OPEN, REFRESH, NEXT, PREVIOUS, MODE, LOAD, START, STOP, RED, YELLOW, BLUE, GREEN,
-                  INVITE, REMOVE, PUBLISH, LOCK, PORTS, DROP }
+                  INVITE, REMOVE, PUBLISH, LOCK, PORTS, DROP, DISTRICT }
     record Request(Action action, String name) {}
-    record State(boolean open, boolean manager, boolean host, boolean active, boolean pending,
+    record State(boolean open, boolean picker, boolean manager, boolean host, boolean active, boolean pending,
                  boolean solo, boolean busy, String mode, String map, String phase, String team, String notice) {}
     private static final List<String> MODES = List.of("battle_royale","deathmatch","demolition");
     private static final List<String> TEAMS = List.of("mcb_red","mcb_yellow","mcb_blue","mcb_green");
@@ -38,7 +38,7 @@ final class LobbyPanel {
         if (!java.nio.file.Files.isRegularFile(flag) || MatchManager.get(level).isActive()
                 || level.getScoreboard().getObjective("mcb_lobby")==null) return;
         try {
-            if (!java.nio.file.Files.readString(flag).equals("BattleMC-1.0.2-alpha1-Xmas")) return;
+            if (!List.of("BattleMC-1.0.2-alpha1","BattleMC-1.0.2-alpha1-Xmas").contains(java.nio.file.Files.readString(flag))) return;
             level.getChunk(1214>>4,804>>4);
             level.getChunk(1218>>4,808>>4);
             if (!lobby(level)) {
@@ -74,7 +74,16 @@ final class LobbyPanel {
         };
     }
 
+    static int cycle(MapRegistry registry, int number, int delta) {
+        var choices = new ArrayList<>(List.of(1,2,3,4,5,6));
+        registry.enabled().forEach(map -> choices.add(map.number()));
+        District.ALL.forEach(d -> choices.add(d.number()));
+        return choices.get(Math.floorMod(choices.indexOf(number)+delta,choices.size()));
+    }
+
     private static String label(ServerLevel level, int selected) throws IOException {
+        var district = District.get(selected);
+        if (district != null) return district.label();
         if (selected >= 1 && selected <= 6) return "城市 " + (char)('A'+selected-1) + " 区";
         var map = ArenaTerrain.get(level).maps.registry(level).get(selected);
         return map == null ? "请选地图" : map.name();
@@ -142,7 +151,7 @@ final class LobbyPanel {
         String key = name + current + state + start;
         if (key.equals(lastWall) && level.getGameTime()%100 != 0) return;
         lastWall = key;
-        sign(level,70,806,"选择地图",name,"右键下一张",ChatFormatting.AQUA);
+        sign(level,70,806,"选择地图",name,"右键选图",ChatFormatting.AQUA);
         sign(level,70,807,"加载地图",state,"可提前加载",ChatFormatting.GOLD);
         sign(level,70,808,"开始游戏",start,"自动加载",ChatFormatting.GREEN);
         sign(level,69,806,"切换模式",current,"右键切换",ChatFormatting.YELLOW);
@@ -180,12 +189,12 @@ final class LobbyPanel {
         if (col<0 || col>4) return false;
         Action action = switch(pos.getY()) {
             case 71 -> col==2 ? Action.OPEN : null;
-            case 70 -> List.of(Action.NEXT,Action.LOAD,Action.START,Action.RED,Action.YELLOW).get(col);
+            case 70 -> List.of(Action.OPEN,Action.LOAD,Action.START,Action.RED,Action.YELLOW).get(col);
             case 69 -> List.of(Action.MODE,Action.OPEN,Action.OPEN,Action.BLUE,Action.GREEN).get(col);
             default -> null;
         };
         if (action == null) return false;
-        handle(p,new Request(action,""),true);
+        handle(p,new Request(action,col==0 && pos.getY()==70 ? "maps" : ""),true);
         return true;
     }
 
@@ -218,7 +227,7 @@ final class LobbyPanel {
         if (phase==ArenaLobby.Phase.PREPARING && !progress.isEmpty() && message.isEmpty()) {
             message="准备地图 · "+progress+(panel.waiting==null ? "" : " · 就绪后自动开局");
         }
-        var state = new State(request.action()==Action.OPEN,manager(p),PlayerRooms.host(p),match.isActive(),
+        var state = new State(request.action()==Action.OPEN,sign && request.name().equals("maps"),manager(p),PlayerRooms.host(p),match.isActive(),
             panel.waiting!=null,solo(level),locked(level) && phase!=ArenaLobby.Phase.PAUSED,
             mode(match.modeId()),map,status(phase),team==null ? "未选队" : TeamManager.name(team.getName()),message);
         ArenaNetwork.CHANNEL.send(PacketDistributor.PLAYER.with(()->p),state);
@@ -276,10 +285,15 @@ final class LobbyPanel {
         }
         var registry = maps.registry(level);
         int number = selected(level);
-        if (action==Action.NEXT || action==Action.PREVIOUS) {
-            var choices = new ArrayList<>(List.of(1,2,3,4,5,6));
-            registry.enabled().forEach(map->choices.add(map.number()));
-            number = choices.get(Math.floorMod(choices.indexOf(number)+(action==Action.NEXT?1:-1),choices.size()));
+        if (action==Action.NEXT || action==Action.PREVIOUS || action==Action.DISTRICT) {
+            if (action==Action.DISTRICT) {
+                var choice=District.find(request.name());
+                if (choice!=null) number=choice.number();
+                else if (request.name().matches("[1-9]|10|11")) {
+                    number=Integer.parseInt(request.name());
+                    if (number>6 && (registry.get(number)==null || !registry.get(number).enabled())) return "地图未安装";
+                } else return "请选择有效地图";
+            } else number = cycle(registry,number,action==Action.NEXT?1:-1);
             ArenaMaps.score(level,"#selected",number);
             return "当前地图 · "+label(level,number);
         }
@@ -297,8 +311,9 @@ final class LobbyPanel {
             return error==null ? "对局即将开始" : error;
         }
         var target=registry.get(number);
-        if (target==null && (number<1 || number>6)) return "请选择有效地图";
-        String id=target==null ? String.valueOf((char)('a'+number-1)) : target.id();
+        var district = District.get(number);
+        if (district==null && target==null && (number<1 || number>6)) return "请选择有效地图";
+        String id=district!=null ? district.code() : target==null ? String.valueOf((char)('a'+number-1)) : target.id();
         var source=p.createCommandSourceStack().withPermission(2).withSuppressedOutput();
         if (server.getCommands().performPrefixedCommand(source,"mcmap map load "+id)==0 || !locked(level)
                 && match.phase(level)!=ArenaLobby.Phase.READY) return "无法加载，请重新选图";

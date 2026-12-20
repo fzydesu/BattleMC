@@ -20,7 +20,66 @@ public final class LobbyScreen extends Screen {
     static final KeyMapping KEY = new KeyMapping("对局菜单",GLFW.GLFW_KEY_J,"BattleMC");
     @SubscribeEvent public static void register(RegisterKeyMappingsEvent event) { event.register(KEY); }
     private LobbyPanel.State state;
-    private boolean rooms, confirm;
+    private boolean rooms, confirm, choosing;
+    private static final List<String> CLASSIC = List.of("城市 A 区","城市 B 区","城市 C 区","城市 D 区",
+        "城市 E 区","城市 F 区","潮汐庭院","赤沙驿站","霓虹货港","霜天巨树","冬日集市");
+    private static final List<String> TABS = List.of("经典 · 节日","A 北岸","B 西区","C 中央","D 东港","E 南城",
+        "F 空港","G 西郊","H 沙海","J 群岛","K 雪山");
+    private String preview="1";
+    private int tab;
+
+    private void openMaps() {
+        choosing=true;
+        var d=District.find(state.map().split(" ")[0]);
+        preview=d==null ? Integer.toString(Math.max(1,CLASSIC.indexOf(state.map())+1)) : d.code();
+        tab=d==null ? 0 : " ABCDEFGHJK".indexOf(d.code().charAt(0));
+    }
+
+    private void tile(int x,int y,int width,int height,String label,boolean highlight,Runnable click) {
+        addRenderableWidget(Button.builder(Component.literal((highlight?"§b":"")+label),v->click.run())
+            .bounds(left+x,top+y,width,height).build());
+    }
+
+    private void picker() {
+        for (int i=0;i<TABS.size();i++) {
+            int index=i;
+            tile(5+i%6*52,5+i/6*19,51,18,TABS.get(i),tab==i,()->{
+                tab=index;
+                preview=tab==0?"1":TABS.get(tab).substring(0,1)+"01";
+                rebuildWidgets();
+            });
+        }
+        tile(265,24,51,18,"返回",false,()->{choosing=false;rebuildWidgets();});
+        if (tab==0) {
+            for (int i=0;i<CLASSIC.size();i++) option(i,Integer.toString(i+1),CLASSIC.get(i));
+        } else {
+            int i=0;
+            for (var d:District.ALL) if (d.code().charAt(0)==TABS.get(tab).charAt(0)) option(i++,d.code(),d.label());
+        }
+        button(184,208,128,"确认选用",state.manager()&&!state.active()&&!state.busy()&&!state.pending(),()->{
+            choosing=false;
+            send(DISTRICT,preview);
+            rebuildWidgets();
+        });
+    }
+
+    private void option(int i,String id,String label) {
+        tile(5+i%2*88,48+i/2*20,87,19,label,id.equals(preview),()->{preview=id;rebuildWidgets();});
+    }
+
+    private void renderPicker(GuiGraphics g) {
+        g.fill(left,top,left+320,top+234,0xfa101f2d);
+        var d=District.find(preview);
+        int n=d==null?Integer.parseInt(preview):0;
+        String title=d==null?CLASSIC.get(n-1):d.label();
+        int size=n<=6?384:160;
+        int w=d==null?size:d.east()-d.x()+1, h=d==null?size:d.south()-d.z()+1;
+        var image=net.minecraft.resources.ResourceLocation.tryBuild("mcmap_terrain",
+            "textures/maps/"+preview.toLowerCase(java.util.Locale.ROOT)+".png");
+        g.blit(image,left+184,top+48,0,0,128,128,128,128);
+        g.drawCenteredString(font,title,left+248,top+181,0x74efd8);
+        g.drawCenteredString(font,w+" × "+h+" 格   北 ↑",left+248,top+194,0xc6dae8);
+    }
     private String notice = "";
     private String guest = "";
     private EditBox name;
@@ -31,6 +90,7 @@ public final class LobbyScreen extends Screen {
         super(Component.literal("BattleMC"));
         this.state=state;
         notice=state.notice();
+        if (state.picker()) openMaps();
     }
 
     static void send(LobbyPanel.Action action,String name) {
@@ -73,7 +133,9 @@ public final class LobbyScreen extends Screen {
         left=(width-296)/2;
         top=(height-222)/2;
         name=null;
+        if (choosing) { left=(width-320)/2; top=(height-234)/2; picker(); return; }
         button(244,6,44,"关闭",true,this::onClose);
+
         if (rooms) {
             name=addRenderableWidget(new EditBox(font,left+11,top+44,130,18,Component.literal("好友游戏名")));
             name.setMaxLength(16);
@@ -93,9 +155,10 @@ public final class LobbyScreen extends Screen {
         }
         boolean edit=state.manager() && !state.active() && !state.busy() && !state.pending();
         button(8,36,94,"模式 · "+state.mode(),edit,()->send(MODE,""));
-        button(106,36,23,"<",edit,()->send(PREVIOUS,""));
-        button(133,36,128,font.plainSubstrByWidth(state.map(),116),edit,()->send(NEXT,""));
-        button(265,36,23,">",edit,()->send(NEXT,""));
+        button(106,36,182,"选图 · "+font.plainSubstrByWidth(state.map(),130),edit,()->{
+            openMaps();
+            rebuildWidgets();
+        });
         var teams=List.of(RED,YELLOW,BLUE,GREEN);
         for (int i=0;i<4;i++) {
             var action=teams.get(i);
@@ -125,6 +188,11 @@ public final class LobbyScreen extends Screen {
 
     @Override public void render(GuiGraphics g,int mouseX,int mouseY,float partial) {
         renderBackground(g);
+        if (choosing) {
+            renderPicker(g);
+            super.render(g,mouseX,mouseY,partial);
+            return;
+        }
         g.fill(left,top,left+296,top+222,0xf0121b26);
         g.fill(left,top,left+296,top+2,0xff48d7c6);
         line(g,rooms ? "BattleMC   /   好友联机" : "BattleMC   /   "+state.phase()+"   ·   "+state.team(),13,0x61e6d1);

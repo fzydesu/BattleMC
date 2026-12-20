@@ -32,7 +32,9 @@ final class DemolitionMode extends TeamRound {
         if (error != null) return error;
         var arena = ArenaTerrain.get(level);
         var map = arena.maps.active();
-        var points = map != null && !map.sites().isEmpty()
+        var district = District.get(game.mapId);
+        var points = district != null ? List.of(district.point(level,4),district.point(level,5))
+            : map != null && !map.sites().isEmpty()
             ? map.sites().stream().map(map::absolute).toList()
             : List.of(surface(level, arena.bounds(), .27, .73), surface(level, arena.bounds(), .73, .27));
         for (var point : points) {

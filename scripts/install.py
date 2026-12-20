@@ -16,7 +16,7 @@ ROOT = Path(__file__).resolve().parents[1]
 SERVER_TEMPLATE = ROOT / "server" / "Broville-Forge-1.20.1"
 FORGE = "1.20.1-47.4.28"
 PACKS = ("mcmap-lobby", "mcmap-b-loot", "mcmap-weapon-pool")
-MOD = "mcmap-terrain-1.0.2-alpha1-Xmas.jar"
+MOD = "mcmap-terrain-1.0.2-alpha1.jar"
 
 
 def matches(path, sha256):
@@ -170,7 +170,7 @@ def install(args):
     if args.world_source and not (world / "data/mcmap_terrain.dat").exists():
         marker = world / "battlemc/setup-broville"
         marker.parent.mkdir(parents=True, exist_ok=True)
-        marker.write_text("BattleMC-1.0.2-alpha1-Xmas", encoding="ascii")
+        marker.write_text("BattleMC-1.0.2-alpha1", encoding="ascii")
     if args.side == "client":
         copy_file(ROOT / "scripts/room_tunnel.py", instance / "room_tunnel.py", preserve=True)
     print(f"BattleMC {args.side} files installed in {instance}")

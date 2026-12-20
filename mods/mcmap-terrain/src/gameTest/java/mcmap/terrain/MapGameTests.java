@@ -178,7 +178,12 @@ public class MapGameTests {
                     case 5 -> {
                         h.assertTrue(manager.phase(level) == ArenaLobby.Phase.READY, maps.status());
                         h.assertTrue(command(level, "mcmap map reset") == 1, "reset prepared");
+                    }
+                    case 6 -> {
                         h.assertTrue(!area.isOpen(), "idle");
+                        command(level, "mcmap map next");
+                        h.assertTrue(ArenaLobby.score(board, "#selected") == District.find("A01").number(), "first district");
+                        ArenaMaps.score(level, "#selected", District.find("K08").number());
                         command(level, "mcmap map next");
                         h.assertTrue(ArenaLobby.score(board, "#selected") == 1, "wrap to a");
                         level.setBlockAndUpdate(p, Blocks.COPPER_BLOCK.defaultBlockState());
@@ -189,7 +194,7 @@ public class MapGameTests {
                         resumed.load(journal);
                         h.assertTrue(resumed.restoring() && resumed.status().equals(maps.status()), "reset journal");
                     }
-                    case 6 -> {
+                    case 7 -> {
                         h.assertTrue(level.getBlockState(p).is(Blocks.DIAMOND_BLOCK), "rebuild skipped");
                         h.assertTrue(!area.isOpen() && maps.status().contains("RESET"), "rebuild left arena open");
                         level.getServer().getPlayerList().remove(player);

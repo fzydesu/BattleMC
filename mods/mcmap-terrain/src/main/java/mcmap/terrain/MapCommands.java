@@ -55,6 +55,7 @@ final class MapCommands {
             if (command.equals("list")) {
                 var entries = new ArrayList<>(LEGACY);
                 for (var map : maps.registry(level).enabled()) entries.add(map.id() + " [" + map.number() + "] " + map.name());
+                District.ALL.forEach(d -> entries.add(d.label()));
                 return reply(src, String.join(" · ", entries));
             }
             if (MatchManager.get(level).isActive()) throw new IllegalStateException("对局进行中");
@@ -79,22 +80,24 @@ final class MapCommands {
                 }
                 case "next" -> {
                     int selected = ArenaLobby.score(level.getScoreboard(), "#selected");
-                    int next = selected < 6 ? Math.max(1, selected + 1) : registry.enabled().stream()
-                        .mapToInt(MapDefinition::number).filter(number -> number > selected).findFirst().orElse(1);
+                    int next = LobbyPanel.cycle(registry,selected,1);
                     ArenaMaps.score(level, "#selected", next);
                     show(level, registry);
                     return 1;
                 }
                 case "prepare" -> {
                     int selected = ArenaLobby.score(level.getScoreboard(), "#selected");
+                    var district = District.get(selected);
+                    if (loading == 1 && district != null) { district.prepare(level); return 1; }
                     var target = registry.get(selected);
                     if (loading != 1 || target == null) throw new IllegalStateException("未找到选中的结构地图");
                     maps.start(level, ArenaMaps.Action.LOAD, target);
                 }
                 case "load" -> {
-                    int number = LEGACY.contains(id) ? LEGACY.indexOf(id) + 1 : registry.find(id).number();
-                    if (number > 6 && !registry.get(number).enabled()) throw new IllegalArgumentException("地图未启用");
-                    if (number > 6 && !arena.isOpen()) {
+                    var district = District.find(id);
+                    int number = district != null ? district.number() : LEGACY.contains(id) ? LEGACY.indexOf(id) + 1 : registry.find(id).number();
+                    if (district == null && number > 6 && !registry.get(number).enabled()) throw new IllegalArgumentException("地图未启用");
+                    if (district == null && number > 6 && !arena.isOpen()) {
                         maps.start(level, ArenaMaps.Action.LOAD, registry.get(number));
                     } else {
                         var functions = level.getServer().getFunctions();
@@ -155,7 +158,8 @@ final class MapCommands {
     private static void show(ServerLevel level, MapRegistry registry) {
         int selected = ArenaLobby.score(level.getScoreboard(), "#selected");
         var map = registry.get(selected);
-        String label = map != null ? map.name() : selected >= 1 && selected <= 6
+        var district = District.get(selected);
+        String label = district != null ? district.label() : map != null ? map.name() : selected >= 1 && selected <= 6
             ? ArenaMessages.text("sign_current_arena", LEGACY.get(selected - 1).toUpperCase(Locale.ROOT)) : "?";
         BlockPos signPos = ArenaLobby.START_SIGN.north(2);
         if (level.hasChunkAt(signPos) && level.getBlockEntity(signPos) instanceof SignBlockEntity sign) {
