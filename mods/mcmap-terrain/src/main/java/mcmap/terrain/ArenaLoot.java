@@ -70,6 +70,21 @@ final class ArenaLoot extends SavedData {
         return contents;
     }
 
+    List<ItemStack> deathmatchKit(RandomSource random, String previous) {
+        var pool = ammoPool();
+        if (pool.isEmpty()) return starter(random);
+        String id = chooseWeapon(random, List.copyOf(pool.keySet()),
+            key -> pool.size() > 1 && key.equals(previous) ? 0 : weight(key));
+        var gun = weaponStack(id);
+        var magazine = pool.get(id);
+        if (gun.isEmpty() || magazine == null) return starter(random);
+        gun.getOrCreateTag().putInt("GunCurrentAmmoCount", magazine.capacity());
+        var items = new ArrayList<ItemStack>();
+        items.add(gun);
+        addChestStack(items, ammo(magazine.ammo(), magazine.supplySize() * 2));
+        return items;
+    }
+
     double dropPercent() {
         return dropPercent;
     }

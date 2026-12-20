@@ -1,6 +1,8 @@
-# BattleMC 1.0.2-alpha1
+# BattleMC 1.0.2-alpha2
 
-在 PCL 中选择 **BattleMC-1.0.2-alpha1**，打开单人存档 **BattleMC**。圣诞地图已合入这个版本。多人游戏请同步更新房主和所有玩家的模组。
+[下载客户端与服务端安装包](https://github.com/fzydesu/BattleMC/releases/download/v1.0.2-alpha2/BattleMC-Install-1.0.2-alpha2.zip) · [下载完整 Broville 地图](https://github.com/fzydesu/BattleMC/releases/download/v1.0.2-alpha2/BattleMC-Broville-1.0.2-alpha2.zip) · [更新说明](https://github.com/fzydesu/BattleMC/releases/tag/v1.0.2-alpha2)
+
+**本版死亡竞赛为个人赛。** 无需选队，所有其他参赛者都是对手。每次有效击杀立即随机换枪并补充对应弹药。多人游戏请同步更新房主、服务端和所有玩家的模组。
 
 按 **J → 选图**，或右键大厅的「选择地图」告示牌。顶部可以直接选地区，左边点地图，右边查看北向上的实景俯视图及尺寸。点「确认选用」后再开局，预览时不会加载地图。「经典 · 节日」包含城市 A–F 和五张结构图，其中包括霜天巨树和冬日集市。其余十个地区共 128 个矩形战区，编号与矩形选址图一致。
 
@@ -9,17 +11,17 @@
 ## 从大厅开始
 
 1. 点击模式切换大逃杀、死亡竞赛和爆破。点击「选图」查看预览并确认地图。
-2. 单人直接点击「开始单人练习」。多人由每位玩家先选队，房主或独立服管理员点击「开始多人对局」。地图准备完成会自动倒计时。也可以提前加载地图，再等朋友加入。
-3. 初始武器和拾取的枪械默认需要按 R 装填。靠近地面物资按右键或 F 拾取。物资重叠时按住 Alt 滚动切换选择。
+2. 单人直接点击「开始单人练习」。多人死亡竞赛可直接开始，大逃杀和爆破需先选队。房主或独立服管理员点击「开始多人对局」。地图准备完成会自动倒计时。也可以提前加载地图，再等朋友加入。
+3. 死亡竞赛发放的弹匣式武器已装弹，其他模式或地上拾取的空枪按 R 装填。靠近地面物资按右键或 F 拾取。物资重叠时按住 Alt 滚动切换选择。
 4. 练习中按 J 选择「结束对局并回大厅」，再确认。多人对局正常结束后自动回大厅，房主也能提前结束全场。恢复期间请等待，之后即可选择新地图。
 
 | 模式 | 玩法 |
 | --- | --- |
 | 大逃杀 | 空降搜集装备，跟随安全区移动。最后存活的队伍胜出。 |
-| 死亡竞赛 | 默认 8 分钟，30 分获胜。阵亡后 3 秒重生。 |
+| 死亡竞赛 | 个人混战，默认 8 分钟，先达 30 杀者胜。到时按个人击杀数决胜，最高分并列则平局。3 秒后自动重生，优先远离对手。 |
 | 爆破 | 恰好两队。跟随箭头前往 A 或 B 点，进攻方持续潜行 3 秒激活，防守方在 35 秒内持续潜行 5 秒解除。单人练习可连续完成两步。 |
 
-练习提供单人自由体验，没有电脑对手。多人正常对局至少需要两支队伍。所有模式均为休闲对局。
+练习提供单人自由体验，没有电脑对手。多人死亡竞赛至少需要两名非旁观玩家。其他模式至少需要两支队伍。所有模式均为休闲对局。
 
 ## 好友联机
 
@@ -27,20 +29,26 @@
 
 ## 从安装包新装
 
-已有独立版本及地图的玩家直接进入游戏。新安装需准备 Java 17、Minecraft Java 1.20.1、Forge 47.4.28 或 47.4.29、Python 3.10 及以上。使用独立游戏目录。安装程序从清单中的上游地址下载并校验模组及枪包。房主或服主另需从 [原作者](https://oldshoes.ca/) 获取 Broville v11.3 地图。压缩包未包含原图、Minecraft 客户端或公网中继服务。
+已有独立版本及地图的玩家直接进入游戏。新安装需准备 Java 17、Minecraft Java 1.20.1、Forge 47.4.28 或 47.4.29、Python 3.10 及以上。使用独立游戏目录。安装程序从清单中的上游地址下载并校验模组及枪包。房主和服主同时下载上方地图 ZIP，保持压缩状态，放在解压后的安装目录旁。只加入他人房间的玩家仅需安装包。
 
-在解压目录运行对应的一行。请将路径替换为实际的独立游戏目录和原图文件。
+完整地图来自 [Oldshoes 与 Broville 建造团队](https://oldshoes.ca/) 的 Broville v11.3。本项目已获作者授权随版本分发。地图及第三方建筑的权利归各自作者所有，项目代码许可不涵盖这些资产。
+
+在解压目录运行对应的一行。请将路径替换为实际的独立游戏目录。
 
 ~~~powershell
 # 房主或单人游玩
-python scripts/install.py --side client --instance ".\BattleMC" --world-source ".\Broville_v11.3.zip"
+python scripts/install.py --side client --instance ".\BattleMC" --bundled-world
 # 仅加入好友房间
 python scripts/install.py --side client --instance ".\BattleMC"
 # 独立服务端
-python scripts/install.py --side server --instance ".\BattleMC-Server" --world-source ".\Broville_v11.3.zip"
+python scripts/install.py --side server --instance ".\BattleMC-Server" --bundled-world
 ~~~
 
-单人进入 Broville 存档即可。首次进入新安装的原图副本时会自动布置大厅。独立服请先阅读 Minecraft EULA，按服务端提示处理后运行 start.bat 或 run.sh。独立服开局需要管理员权限。
+单人进入 **BattleMC 1.0.2-alpha2** 存档即可。也可将 `--bundled-world` 替换为 `--world-source "地图 ZIP 的路径"`。安装器不会覆盖已有存档。首次进入新安装的原图副本时会自动布置大厅。独立服请先阅读 Minecraft EULA，按服务端提示处理后运行 start.bat 或 run.sh。独立服开局需要管理员权限，默认仅监听本机。详见[开服说明](server/Broville-Forge-1.20.1/开服说明.md)。
+
+## 从 1.0.2-alpha1 升级
+
+停服并退出游戏，备份整个实例。将新安装包 `binaries` 下的模组替换到客户端与服务端的 `mods` 文件夹，只保留一个 `mcmap-terrain`。已有合并版的 139 张图可继续使用。早期版本请在新实例安装完整地图以保留旧存档。
 
 ## 地图区域
 
@@ -79,6 +87,8 @@ python -B scripts/build_courtyard.py
 python -B scripts/build_beta_maps.py
 python -B scripts/build_xmas.py ".\原图"
 ~~~
+
+可用 `python -B scripts/package_world.py` 从本地服务端维护的 Broville 副本生成完整地图附件，需要 nbtlib。
 
 每图沿 X 和 Z 各分十块。原有 format 1 采用 16 格高的原版结构，format 2 将一整列写入一个压缩 NBT，按 Y、Z、X 顺序保存方块调色板索引，含空气。两者都按变动分块恢复。圣诞图的物资点取自可通行地面，用于限制空投和最终安全区落点。
 

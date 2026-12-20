@@ -20,7 +20,7 @@ files = [
     *(ROOT / "config" / entry for entry in ("mcmap-core.json", "mcmap-messages.json", "mcmap-items.json",
         "advancedcompass-client.toml", "gd656killicon/presets/91001.json")),
     *(SERVER_TEMPLATE / name for name in (
-        "start.bat", "run.bat", "run.sh", "user_jvm_args.txt", "server.properties",
+        "开服说明.md", "start.bat", "run.bat", "run.sh", "user_jvm_args.txt", "server.properties",
         "config/tacz-common.toml", "config/voicechat/voicechat-server.properties",
         "TaCZ-Loot-Editor.html",
     )),

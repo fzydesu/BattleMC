@@ -159,8 +159,10 @@ public final class LobbyScreen extends Screen {
             openMaps();
             rebuildWidgets();
         });
+        boolean soloMatch=state.mode().equals("死亡竞赛");
         var teams=List.of(RED,YELLOW,BLUE,GREEN);
-        for (int i=0;i<4;i++) {
+        if (soloMatch) button(8,61,280,"个人混战 · 无需选队 · 每次击杀自动换枪",false,()->{});
+        else for (int i=0;i<4;i++) {
             var action=teams.get(i);
             button(8+i*71,61,67,List.of("§c红队","§e黄队","§9蓝队","§a绿队").get(i),
                 !state.active(),()->send(action,""));
@@ -202,11 +204,12 @@ public final class LobbyScreen extends Screen {
         } else {
             line(g,switch(state.mode()) {
                 case "爆破" -> "两队攻防 · 到 A 或 B 点持续潜行，激活或解除目标";
-                case "死亡竞赛" -> "击杀得分，阵亡自动重生。率先达到目标分的队伍胜出";
+                case "死亡竞赛" -> "每击杀一人换一把枪。先达目标或时间结束时击杀最多者胜";
                 default -> "空降搜集物资，跟随安全区移动，存活到最后获胜";
             },117,0xffffff);
             line(g,state.active() ? "按 J 可再次打开菜单。房主可以提前结束本局。" :
                 state.solo() ? "直接开始即可自动加载。练习中按 J 可结束。" :
+                state.mode().equals("死亡竞赛") ? "全员各自作战。阵亡后自动重生。" :
                 "所有人先选队，由房主开始。爆破需要两支队伍。",131,0xc5d5df);
             line(g,"开局和回大厅都会清空背包，请提前存放私人物品。",145,0xffce82);
         }

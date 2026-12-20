@@ -14,7 +14,7 @@ import net.minecraftforge.network.PacketDistributor;
 import net.minecraftforge.network.simple.SimpleChannel;
 
 final class ArenaNetwork {
-    private static final String VERSION = "6";
+    private static final String VERSION = "7";
     static final SimpleChannel CHANNEL = NetworkRegistry.newSimpleChannel(
         new ResourceLocation("mcmap_terrain", "controls"), () -> VERSION, VERSION::equals, VERSION::equals);
 
@@ -23,7 +23,7 @@ final class ArenaNetwork {
             Map<UUID, Boolean> flags = new HashMap<>();
             var p = game.participants.get(self);
             if (p != null) game.participants.forEach((id, member) -> {
-                if (!id.equals(self)) flags.put(id, !p.team.isEmpty() && p.team.equals(member.team));
+                if (!id.equals(self)) flags.put(id, game.allies(p, member));
             });
             return new Roster(Map.copyOf(flags));
         }

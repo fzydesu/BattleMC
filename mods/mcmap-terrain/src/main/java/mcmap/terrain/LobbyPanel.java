@@ -38,7 +38,7 @@ final class LobbyPanel {
         if (!java.nio.file.Files.isRegularFile(flag) || MatchManager.get(level).isActive()
                 || level.getScoreboard().getObjective("mcb_lobby")==null) return;
         try {
-            if (!List.of("BattleMC-1.0.2-alpha1","BattleMC-1.0.2-alpha1-Xmas").contains(java.nio.file.Files.readString(flag))) return;
+            if (!List.of("BattleMC-1.0.2-alpha2","BattleMC-1.0.2-alpha1","BattleMC-1.0.2-alpha1-Xmas").contains(java.nio.file.Files.readString(flag))) return;
             level.getChunk(1214>>4,804>>4);
             level.getChunk(1218>>4,808>>4);
             if (!lobby(level)) {
@@ -229,7 +229,7 @@ final class LobbyPanel {
         }
         var state = new State(request.action()==Action.OPEN,sign && request.name().equals("maps"),manager(p),PlayerRooms.host(p),match.isActive(),
             panel.waiting!=null,solo(level),locked(level) && phase!=ArenaLobby.Phase.PAUSED,
-            mode(match.modeId()),map,status(phase),team==null ? "未选队" : TeamManager.name(team.getName()),message);
+            mode(match.modeId()),map,status(phase),ModeRegistry.DEATHMATCH.equals(match.modeId()) ? "个人赛" : team==null ? "未选队" : TeamManager.name(team.getName()),message);
         ArenaNetwork.CHANNEL.send(PacketDistributor.PLAYER.with(()->p),state);
     }
 
@@ -264,6 +264,7 @@ final class LobbyPanel {
         if (p.distanceToSqr(1218.5,70,808.5)>32*32 || !lobby(level)) return "请先回到大厅操作墙旁";
         int index = action.ordinal()-Action.RED.ordinal();
         if (index>=0 && index<TEAMS.size()) {
+            if (ModeRegistry.DEATHMATCH.equals(match.modeId())) return "个人死亡竞赛无需选队";
             String id = TEAMS.get(index);
             var board = level.getScoreboard();
             var team = board.getPlayerTeam(id);
@@ -299,7 +300,7 @@ final class LobbyPanel {
         }
         if (action!=Action.LOAD && action!=Action.START) return "";
         boolean single = solo(level);
-        if (action==Action.START && !single) {
+        if (action==Action.START && !single && !ModeRegistry.DEATHMATCH.equals(match.modeId())) {
             var roster = TeamManager.roster(server,match.settings());
             long sides = roster.stream().map(ServerPlayer::getTeam).distinct().count();
             if (roster.size()!=server.getPlayerCount()) return "请所有玩家先选队，再开始对局";

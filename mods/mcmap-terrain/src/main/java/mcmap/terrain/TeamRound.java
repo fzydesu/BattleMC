@@ -27,7 +27,7 @@ abstract class TeamRound implements MatchMode {
     final GameSession game;
     final CoreConfig.Timers timers;
     final List<String> sides = new ArrayList<>();
-    private final Map<String, BlockPos> bases = new LinkedHashMap<>();
+    final Map<String, BlockPos> bases = new LinkedHashMap<>();
     private final List<ItemStack> kit = new ArrayList<>();
     private final ArenaScoreboard sidebar;
     private final ServerBossEvent bar = new ServerBossEvent(Component.empty(), BossEvent.BossBarColor.BLUE,
@@ -70,6 +70,18 @@ abstract class TeamRound implements MatchMode {
         kit.addAll(arena.loot(level).starter(level.getRandom()));
         return null;
     }
+
+    BlockPos spawn(ServerLevel level, ServerPlayer player, Participant p) {
+        return floor(level, bases.get(p.team), player.getDimensions(Pose.STANDING));
+    }
+
+    void equip(ServerLevel level, ServerPlayer player) {
+        for (var item : kit) player.getInventory().add(item.copy());
+        if (!kit.isEmpty() && ArenaWeapons.isGun(kit.get(0)))
+            player.sendSystemMessage(Component.literal("§e初始武器已发放 · 先按 R 装填弹药，再开火"));
+    }
+
+    void onKill(ServerPlayer killer) {}
 
     int minimum() { return game.config.minimumTeams(); }
     int maximum() { return game.config.teams().size(); }
@@ -139,7 +151,7 @@ abstract class TeamRound implements MatchMode {
                 confine(level, player, bounds);
             }
             if (!p.entered || player.serverLevel() != level || !bounds.contains(player.blockPosition())) {
-                var destination = floor(level, bases.get(p.team), player.getDimensions(Pose.STANDING));
+                var destination = spawn(level, player, p);
                 if (destination == null) {
                     p.eliminated = true;
                     player.setGameMode(GameType.SPECTATOR);
@@ -161,9 +173,7 @@ abstract class TeamRound implements MatchMode {
                     ArenaHealth.enter(player);
                     player.setHealth(player.getMaxHealth());
                     player.getInventory().selected = 0;
-                    for (var item : kit) player.getInventory().add(item.copy());
-                    if (!kit.isEmpty() && ArenaWeapons.isGun(kit.get(0)))
-                        player.sendSystemMessage(Component.literal("§e初始武器已发放 · 先按 R 装填弹药，再开火"));
+                    equip(level, player);
                     player.inventoryMenu.broadcastChanges();
                     p.entered = true;
                     game.changed();
@@ -215,7 +225,7 @@ abstract class TeamRound implements MatchMode {
         if (game.ticks < 0 || !p.entered || p.eliminated) event.setCanceled(true);
         if (event.getSource().getEntity() instanceof ServerPlayer attacker && attacker != target) {
             var other = game.participants.get(attacker.getUUID());
-            if (other == null || other.eliminated || other.team.equals(p.team)) event.setCanceled(true);
+            if (other == null || !other.entered || other.eliminated || game.allies(other, p)) event.setCanceled(true);
         }
     }
 
@@ -223,7 +233,9 @@ abstract class TeamRound implements MatchMode {
         var p = game.participants.get(player.getUUID());
         if (game.ticks < 0 || p == null || p.eliminated || !p.entered) return;
         if (source.getEntity() instanceof ServerPlayer killer) {
-            game.recordKill(killer.getUUID(), p, killer.distanceTo(player));
+            var attacker = game.participants.get(killer.getUUID());
+            if (attacker != null && attacker.entered && !attacker.eliminated
+                    && game.recordKill(killer.getUUID(), p, killer.distanceTo(player))) onKill(killer);
         }
         p.eliminated = true;
         if (respawns()) p.respawnAt = game.ticks + timers.respawnSeconds() * 20;

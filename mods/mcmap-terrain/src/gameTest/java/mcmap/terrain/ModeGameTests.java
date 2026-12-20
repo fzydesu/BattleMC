@@ -44,7 +44,7 @@ public class ModeGameTests {
     private static GameSession session(GameTestHelper h, String mode, ServerPlayer a, ServerPlayer b) {
         var game = new GameSession("teams", 2, CoreConfig.DEFAULTS.withMode(mode), false, false, () -> {});
         game.participants.put(a.getUUID(), new Participant("mcb_red", "Red"));
-        game.participants.put(b.getUUID(), new Participant("mcb_blue", "Blue"));
+        game.participants.put(b.getUUID(), new Participant(mode.equals(ModeRegistry.DEATHMATCH) ? "mcb_red" : "mcb_blue", "Blue"));
         String error = game.mode.prepare(h.getLevel(), List.of(a,b));
         h.assertTrue(error == null, "prepare " + error);
         game.ticks = 0;
@@ -94,9 +94,21 @@ public class ModeGameTests {
         var b = CoreGameTests.join(level, "ModeBlue");
         var dm = session(h, ModeRegistry.DEATHMATCH, a, b);
         checkBoundary(h, dm, a);
+        h.assertTrue(dm.mode.teamId(a).isEmpty() && dm.mode.allowFriendlyFire(), "FFA admission");
+        h.assertTrue(!ArenaNetwork.Roster.forPlayer(dm,a.getUUID()).friendly().get(b.getUUID()), "former allies");
+        h.assertTrue(dm.mode.roster(level,dm.config).containsAll(List.of(a,b)), "no lobby team required");
+        h.assertTrue(a.distanceTo(b)>1, "separate spawns");
+        var damage = new net.minecraftforge.event.entity.living.LivingDamageEvent(b,level.damageSources().playerAttack(a),4);
+        dm.mode.onDamage(damage,b);
+        h.assertTrue(!damage.isCanceled(), "former allies damage");
+        a.getInventory().setItem(0,new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.DIAMOND));
         var source = level.damageSources().playerAttack(a);
         dm.mode.onDeath(b, source);
         dm.mode.onDeath(b, source);
+        h.assertTrue(a.getMainHandItem().is(net.minecraft.world.item.Items.WOODEN_SWORD),
+            "kill must replace weapon even in Forge without gun packs");
+        h.assertTrue(a.getInventory().contains(new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.DIAMOND)),
+            "preserve nonweapon inventory");
         var previous = dm.participants.get(a.getUUID());
         dm = resume(dm);
         h.assertTrue(previous.borderSentTo == null, "stale border");
@@ -109,7 +121,7 @@ public class ModeGameTests {
         h.assertTrue(!b.isSpectator() && arena.contains(b.blockPosition()) && b.getHealth() == 100, "respawn");
         h.assertTrue(dm.participants.get(b.getUUID()).borderSentTo == b, "missing respawn border");
         dm.participants.get(a.getUUID()).kills = 30;
-        h.assertTrue("mcb_red".equals(dm.mode.result().winner()), "score limit");
+        h.assertTrue("Red".equals(dm.mode.result().winner()), "score limit");
         dm.participants.get(a.getUUID()).kills = 0;
         dm.ticks = 480 * 20;
         h.assertTrue(dm.mode.result().winner().isEmpty(), "tied at time");

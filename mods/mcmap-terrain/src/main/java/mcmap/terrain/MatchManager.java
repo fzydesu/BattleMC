@@ -202,7 +202,9 @@ final class MatchManager extends SavedData {
         var roster = new ArrayList<ArenaBroadcast.Player>();
         for (var player : level.getServer().getPlayerList().getPlayers()) {
             var team = player.getTeam();
-            if (team != null && next.teams().contains(team.getName())) {
+            if (ModeRegistry.DEATHMATCH.equals(next.mode()) && player.isAlive() && !player.isSpectator()) {
+                roster.add(new ArenaBroadcast.Player(player.getUUID(), player.getGameProfile().getName(), "", 0, "ready"));
+            } else if (!ModeRegistry.DEATHMATCH.equals(next.mode()) && team != null && next.teams().contains(team.getName())) {
                 roster.add(new ArenaBroadcast.Player(player.getUUID(), player.getGameProfile().getName(),
                     team.getName(), 0, "ready"));
             }

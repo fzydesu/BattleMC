@@ -16,7 +16,7 @@ ROOT = Path(__file__).resolve().parents[1]
 SERVER_TEMPLATE = ROOT / "server" / "Broville-Forge-1.20.1"
 FORGE = "1.20.1-47.4.28"
 PACKS = ("mcmap-lobby", "mcmap-b-loot", "mcmap-weapon-pool")
-MOD = "mcmap-terrain-1.0.2-alpha1.jar"
+MOD = "mcmap-terrain-1.0.2-alpha2.jar"
 
 
 def matches(path, sha256):
@@ -103,6 +103,14 @@ def install(args):
     cache = args.cache.resolve()
     manifest = json.loads((ROOT / "scripts" / "dependencies.json").read_text(encoding="utf-8"))
     world = instance / ("Broville" if args.side == "server" else "saves/Broville")
+    if args.bundled_world:
+        if args.world_source:
+            raise ValueError("Choose either --bundled-world or --world-source")
+        asset = "BattleMC-Broville-1.0.2-alpha2.zip"
+        args.world_source = next((folder / asset for folder in (ROOT, ROOT.parent, ROOT / "dist", Path.cwd())
+                                  if (folder / asset).is_file()), None)
+        if not args.world_source:
+            raise ValueError(f"Download {asset} from the same release and place it beside the install folder.")
     if args.world_source and world.exists():
         raise ValueError(f"World destination already exists: {world}")
     if args.side == "server" and not args.world_source and not (world / "level.dat").is_file():
@@ -170,7 +178,7 @@ def install(args):
     if args.world_source and not (world / "data/mcmap_terrain.dat").exists():
         marker = world / "battlemc/setup-broville"
         marker.parent.mkdir(parents=True, exist_ok=True)
-        marker.write_text("BattleMC-1.0.2-alpha1", encoding="ascii")
+        marker.write_text("BattleMC-1.0.2-alpha2", encoding="ascii")
     if args.side == "client":
         copy_file(ROOT / "scripts/room_tunnel.py", instance / "room_tunnel.py", preserve=True)
     print(f"BattleMC {args.side} files installed in {instance}")
@@ -183,6 +191,8 @@ def main():
     parser.add_argument("--world-source", type=Path, help="Broville v11.3 ZIP or directory. Builds a lobby on the copy at 1214 68 804 through 1219 72 812.")
     parser.add_argument("--cache", type=Path, default=ROOT / ".download-cache")
     parser.add_argument("--offline", action="store_true")
+    parser.add_argument("--bundled-world", action="store_true",
+                        help="Use the matching BattleMC-Broville release ZIP beside the extracted kit.")
     parser.add_argument("--example-map", action="store_true",
                         help="Install Tide Court. Loading this map replaces blocks at 1408 64 800 through 1567 79 959.")
     parser.add_argument("--all-maps", "--beta-maps", action="store_true",

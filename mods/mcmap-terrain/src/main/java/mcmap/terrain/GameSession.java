@@ -86,10 +86,14 @@ final class GameSession {
         }
     }
 
-    void recordKill(UUID killerId, Participant victim, double distance) {
+    boolean allies(Participant a, Participant b) {
+        return !(mode instanceof DeathmatchMode) && !a.team.isEmpty() && a.team.equals(b.team);
+    }
+
+    boolean recordKill(UUID killerId, Participant victim, double distance) {
         Participant killer = participants.get(killerId);
-        if (killer == null || killer == victim || (!killer.team.isEmpty() && killer.team.equals(victim.team))) {
-            return;
+        if (killer == null || killer == victim || allies(killer, victim)) {
+            return false;
         }
         killer.kills++;
         var kill = new Kill(killer.name, victim.name, distance);
@@ -99,6 +103,7 @@ final class GameSession {
         if (longestKill == null || distance > longestKill.distance()) {
             longestKill = kill;
         }
+        return true;
     }
 
     ArenaBroadcast.Round snapshot(String phase, String winner) {
