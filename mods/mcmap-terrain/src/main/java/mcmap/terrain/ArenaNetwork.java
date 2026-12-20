@@ -30,7 +30,16 @@ final class ArenaNetwork {
     }
 
     record Pickup(int entityId) {}
-    record Zone(boolean active, double x, double z, double width) {}
+    record Zone(boolean active, double x, double z, double width, double depth) {
+        Zone(boolean active, double x, double z, double width) {
+            this(active, x, z, width, width);
+        }
+
+        static Zone fixed(ArenaTerrain.Bounds bounds) {
+            return new Zone(true, bounds.centerX(), bounds.centerZ(),
+                bounds.maxX() - bounds.minX() + 1, bounds.maxZ() - bounds.minZ() + 1);
+        }
+    }
 
     private ArenaNetwork() {}
 
@@ -81,11 +90,15 @@ final class ArenaNetwork {
                     buffer.writeDouble(zone.x());
                     buffer.writeDouble(zone.z());
                     buffer.writeDouble(zone.width());
+                    // Keep the existing square border packet unchanged.
+                    if (zone.depth() != zone.width()) buffer.writeDouble(zone.depth());
                 }
             })
-            .decoder(buffer -> buffer.readBoolean()
-                ? new Zone(true, buffer.readDouble(), buffer.readDouble(), buffer.readDouble())
-                : new Zone(false, 0, 0, 0))
+            .decoder(buffer -> {
+                if (!buffer.readBoolean()) return new Zone(false, 0, 0, 0);
+                double x = buffer.readDouble(), z = buffer.readDouble(), width = buffer.readDouble();
+                return new Zone(true, x, z, width, buffer.isReadable() ? buffer.readDouble() : width);
+            })
             .consumerMainThread((zone, supplier) -> DistExecutor.unsafeRunWhenOn(Dist.CLIENT,
                 () -> () -> ArenaClientZone.update(zone))).add();
     }
@@ -93,6 +106,10 @@ final class ArenaNetwork {
     static void sendRoster(ServerPlayer player, GameSession game) {
         CHANNEL.send(PacketDistributor.PLAYER.with(() -> player),
             game == null ? new Roster(Map.of()) : Roster.forPlayer(game, player.getUUID()));
+    }
+
+    static void sendArena(ServerPlayer player, ArenaTerrain.Bounds bounds) {
+        CHANNEL.send(PacketDistributor.PLAYER.with(() -> player), Zone.fixed(bounds));
     }
 
     static void sendZone(ServerPlayer player, WorldBorder border) {
