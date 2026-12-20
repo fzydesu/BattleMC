@@ -305,6 +305,7 @@ final class ArenaMaps {
                     var pos = new ChunkPos(x, z);
                     needed.add(pos);
                     var load = ticket(level, pos);
+                    load.refresh();
                     if (i == cursor && load.poll() == null) ready = false;
                 }
             }

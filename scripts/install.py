@@ -16,7 +16,7 @@ ROOT = Path(__file__).resolve().parents[1]
 SERVER_TEMPLATE = ROOT / "server" / "Broville-Forge-1.20.1"
 FORGE = "1.20.1-47.4.28"
 PACKS = ("mcmap-lobby", "mcmap-b-loot", "mcmap-weapon-pool")
-MOD = "mcmap-terrain-1.0.2-alpha1.jar"
+MOD = "mcmap-terrain-1.0.2-alpha1-Xmas.jar"
 
 
 def matches(path, sha256):
@@ -161,7 +161,7 @@ def install(args):
             copy_file(ROOT / "datapacks" / f"{pack}.zip", world / "datapacks" / f"{pack}.zip")
         maps = ["tide_court"] if args.example_map or args.all_maps or args.world_source else []
         if args.all_maps or (args.world_source and not args.example_map):
-            maps.extend(["sand_post", "neon_dock"])
+            maps.extend(["sand_post", "neon_dock", "skyfrost", "winter_fair"])
         for name in maps:
             example = ROOT / "examples" / name
             for path in example.rglob("*"):
@@ -170,7 +170,7 @@ def install(args):
     if args.world_source and not (world / "data/mcmap_terrain.dat").exists():
         marker = world / "battlemc/setup-broville"
         marker.parent.mkdir(parents=True, exist_ok=True)
-        marker.write_text("BattleMC-1.0.2-alpha1", encoding="ascii")
+        marker.write_text("BattleMC-1.0.2-alpha1-Xmas", encoding="ascii")
     if args.side == "client":
         copy_file(ROOT / "scripts/room_tunnel.py", instance / "room_tunnel.py", preserve=True)
     print(f"BattleMC {args.side} files installed in {instance}")
@@ -184,9 +184,9 @@ def main():
     parser.add_argument("--cache", type=Path, default=ROOT / ".download-cache")
     parser.add_argument("--offline", action="store_true")
     parser.add_argument("--example-map", action="store_true",
-                        help="Install Tide Court. Loading this map replaces blocks at 1408 64 800 through 1455 79 847.")
+                        help="Install Tide Court. Loading this map replaces blocks at 1408 64 800 through 1567 79 959.")
     parser.add_argument("--all-maps", "--beta-maps", action="store_true",
-                        help="Include all three maps. Check their coordinates in README.md before loading.")
+                        help="Include all five maps. Check their coordinates in README.md before loading.")
     args = parser.parse_args()
     try:
         install(args)

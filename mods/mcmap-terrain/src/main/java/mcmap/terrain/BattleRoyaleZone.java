@@ -45,6 +45,33 @@ final class BattleRoyaleZone {
         return List.copyOf(centers);
     }
 
+    // Anchor the last circle on a reachable street, never in the giant trunk.
+    static List<Vec3> groundFinal(List<Vec3> original, MapDefinition map, int width) {
+        var last = original.get(original.size()-1);
+        var anchor = map.markers().stream().map(map::absolute)
+            .map(p -> new Vec3(p.getX()+.5,0,p.getZ()+.5))
+            .min(java.util.Comparator.comparingDouble(last::distanceToSqr)).orElseThrow();
+        var centers = new ArrayList<Vec3>();
+        centers.add(original.get(0));
+        double previousWidth = width;
+        for (int i=0;i<SHRINKS.length;i++) {
+            double nextWidth = targetWidth(width,SHRINKS[i]);
+            double margin = (previousWidth-nextWidth)/2;
+            var previous = centers.get(i);
+            var aim = original.get(i+1);
+            centers.add(new Vec3(axis(aim.x,previous.x,margin,anchor.x,nextWidth/2),0,
+                axis(aim.z,previous.z,margin,anchor.z,nextWidth/2)));
+            previousWidth = nextWidth;
+        }
+        return List.copyOf(centers);
+    }
+
+    private static double axis(double aim,double previous,double margin,double anchor,double radius) {
+        double low=Math.max(previous-margin,anchor-radius);
+        double high=Math.min(previous+margin,anchor+radius);
+        return Math.max(low,Math.min(aim,high));
+    }
+
     static Vec3 circleCenterAt(List<Vec3> centers, int seconds) {
         for (int i = 0; i < SHRINKS.length; i++) {
             int[] shrink = SHRINKS[i];

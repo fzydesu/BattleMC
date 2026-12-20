@@ -9,10 +9,10 @@ output = ROOT / "dist" / f"BattleMC-Install-{MOD.removeprefix('mcmap-terrain-').
 build = ROOT / "mods" / "mcmap-terrain" / "build" / "libs" / MOD
 files = [
     ROOT / "LICENSE",
-    ROOT / "1.0.2-alpha1.md",
+    ROOT / "1.0.2-alpha1-Xmas.md",
     ROOT / "scripts/room_tunnel.py",
     ROOT / "scripts/local_server.py",
-    *(p for m in ("tide_court", "sand_post", "neon_dock") for p in
+    *(p for m in ("tide_court", "sand_post", "neon_dock", "skyfrost", "winter_fair") for p in
         [ROOT / "examples" / m / "map.json", *sorted((ROOT / "examples" / m / "structures").glob("*.nbt"))]),
     ROOT / "scripts" / "install.py",
     ROOT / "scripts" / "dependencies.json",
@@ -37,12 +37,12 @@ with ZipFile(build) as jar:
         ("MatchManager", "GameSession", "ModeRegistry", "BattleRoyaleMode", "ArenaBroadcast",
          "MapDefinition", "MapRegistry", "MapCommands", "ArenaMaps",
          "TeamRound", "DeathmatchMode", "DemolitionMode", "LootProfile",
-         "LobbyPanel", "ArenaNetwork$Roster", "LobbyScreen", "PlayerRooms", "mixin/RoomAccessMixin")
+         "ColumnTile", "LobbyPanel", "ArenaNetwork$Roster", "LobbyScreen", "PlayerRooms", "mixin/RoomAccessMixin")
     }
     missing = required - entries
     stale = {name for name in entries if name.startswith(
         ("mcmap/terrain/RatingBook", "mcmap/terrain/mixin/LootDetailMixin", "mcmap/terrain/ArenaMatch", "mcmap/terrain/CoreGameTests", "mcmap/terrain/MapGameTests",
-         "mcmap/terrain/BetaGameTests", "mcmap/terrain/FrameProbe", "mcmap/terrain/ModeGameTests"))}
+         "mcmap/terrain/BetaGameTests", "mcmap/terrain/FrameProbe", "mcmap/terrain/PanelProbe", "mcmap/terrain/XmasGameTests", "mcmap/terrain/ModeGameTests"))}
     if missing or stale:
         raise SystemExit(f"Invalid BattleMC JAR. Missing {sorted(missing)}, stale {sorted(stale)}. Rebuild from clean classes.")
     if jar.read("mcmap-core.json") != (ROOT / "config/mcmap-core.json").read_bytes():
@@ -56,6 +56,6 @@ with ZipFile(ROOT / "datapacks/mcmap-lobby.zip") as lobby:
 output.parent.mkdir(parents=True, exist_ok=True)
 with ZipFile(output, "w", compression=ZIP_DEFLATED) as archive:
     for path in files:
-        archive.write(path, "README.md" if path.name == "1.0.2-alpha1.md" else path.relative_to(ROOT).as_posix())
+        archive.write(path, "README.md" if path.name == "1.0.2-alpha1-Xmas.md" else path.relative_to(ROOT).as_posix())
     archive.write(build, f"binaries/{MOD}")
 print(output)

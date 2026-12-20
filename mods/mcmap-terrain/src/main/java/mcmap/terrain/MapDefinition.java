@@ -39,7 +39,7 @@ record MapDefinition(int format, String id, int number, String name, String auth
 
     MapDefinition {
         checkId(id);
-        if (format != 1 || number < 7 || number > 999999 || name == null || name.isBlank()
+        if ((format != 1 && format != 2) || number < 7 || number > 999999 || name == null || name.isBlank()
                 || name.length() > 48 || origin == null || size == null) {
             throw new IllegalArgumentException("请检查 format、number、name、origin 和 size");
         }
@@ -90,13 +90,14 @@ record MapDefinition(int format, String id, int number, String name, String auth
     }
 
     private static int count(int n) { return (n + EDGE - 1) / EDGE; }
-    int tileCount() { return count(size.x) * count(size.y) * count(size.z); }
+    // Format 2 stores an entire vertical column in each tile, including air.
+    int tileCount() { return count(size.x) * (format==2 ? 1 : count(size.y)) * count(size.z); }
 
     int index(BlockPos absolute) {
         var p = absolute.subtract(origin.pos());
         int x = p.getX(), y = p.getY(), z = p.getZ();
         if (x < 0 || y < 0 || z < 0 || x >= size.x || y >= size.y || z >= size.z) return -1;
-        return x / EDGE + count(size.x) * (z / EDGE + count(size.z) * (y / EDGE));
+        return x / EDGE + count(size.x) * (z / EDGE + count(size.z) * (format==2 ? 0 : y / EDGE));
     }
 
     Tile tile(int index) {
@@ -104,7 +105,7 @@ record MapDefinition(int format, String id, int number, String name, String auth
         int x = index % count(size.x), z = index / count(size.x) % count(size.z);
         int y = index / count(size.x) / count(size.z);
         Vec3i extent = new Vec3i(Math.min(EDGE, size.x - x * EDGE),
-            Math.min(EDGE, size.y - y * EDGE), Math.min(EDGE, size.z - z * EDGE));
+            format==2 ? size.y : Math.min(EDGE, size.y - y * EDGE), Math.min(EDGE, size.z - z * EDGE));
         return new Tile(index, origin.pos().offset(x * EDGE, y * EDGE, z * EDGE), extent,
             x + "_" + y + "_" + z + ".nbt");
     }

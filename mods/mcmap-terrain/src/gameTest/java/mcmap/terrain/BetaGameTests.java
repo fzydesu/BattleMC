@@ -45,16 +45,16 @@ public final class BetaGameTests {
         var level = h.getLevel();
         var files = new MapRegistry(level);
         var src = Path.of(System.getProperty("mcmap.example")).getParent();
-        for (var id : List.of("sand_post","neon_dock")) {
+        for (var id : List.of("sand_post","neon_dock","skyfrost","winter_fair")) {
             var dir = src.resolve(id);
             var map = MapDefinition.JSON.fromJson(Files.readString(dir.resolve("map.json")),MapDefinition.class);
             map.checkWorld(level);
-            h.assertTrue(map.tileCount()==(id.equals("sand_post") ? 64 : 100) && map.sites().size()==2 && map.spawns().size()==4, "manifest");
+            h.assertTrue(map.tileCount()==100 && map.markers().size()==144 && map.sites().size()==2 && map.spawns().size()==4, "manifest");
             var folder = files.folder(id).resolve("structures");
             Files.createDirectories(folder);
             for (int i=0;i<map.tileCount();i++) {
                 var tile = map.tile(i);
-                Files.copy(dir.resolve("structures").resolve(tile.file()),folder.resolve(tile.file()));
+                Files.copy(dir.resolve("structures").resolve(tile.file()),folder.resolve(tile.file()),java.nio.file.StandardCopyOption.REPLACE_EXISTING);
                 var checked = files.read(level,map,tile,null);
                 h.assertTrue(checked.nbtBytes()>0,"empty structure");
             }
