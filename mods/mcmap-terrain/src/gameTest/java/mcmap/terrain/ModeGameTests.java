@@ -52,6 +52,28 @@ public class ModeGameTests {
         return game;
     }
 
+    private static void checkBoundary(GameTestHelper h, GameSession game, ServerPlayer player) {
+        var level = h.getLevel();
+        var bounds = ArenaTerrain.get(level).bounds();
+        var world = level.getWorldBorder();
+        double size = world.getSize(), x = world.getCenterX(), z = world.getCenterZ();
+        var zone = ArenaNetwork.Zone.fixed(bounds);
+        h.assertTrue(zone.width() == 32 && zone.depth() == 32 && zone.x() - 16 == bounds.minX()
+            && zone.z() + 16 == bounds.maxZ() + 1, "incorrect inclusive edges");
+        var member = game.participants.get(player.getUUID());
+        h.assertTrue(member.borderSentTo == player, "missing fixed border");
+        double y = player.getY();
+        for (int dx : new int[]{-1, 0, 1}) for (int dz : new int[]{-1, 0, 1}) {
+            if (dx == 0 && dz == 0) continue;
+            player.teleportTo(zone.x() + dx * 16.25, y, zone.z() + dz * 16.25);
+            game.mode.tick(level);
+            h.assertTrue(Math.abs(player.getX() - (zone.x() + dx * 15.5)) < .01
+                && Math.abs(player.getZ() - (zone.z() + dz * 15.5)) < .01, "incorrect return from edge");
+        }
+        h.assertTrue(world.getSize() == size && world.getCenterX() == x && world.getCenterZ() == z,
+            "changed global border");
+    }
+
     private static GameSession resume(GameSession game) {
         var tag = new CompoundTag();
         game.save(tag);
@@ -71,10 +93,13 @@ public class ModeGameTests {
         var a = CoreGameTests.join(level, "ModeRed");
         var b = CoreGameTests.join(level, "ModeBlue");
         var dm = session(h, ModeRegistry.DEATHMATCH, a, b);
+        checkBoundary(h, dm, a);
         var source = level.damageSources().playerAttack(a);
         dm.mode.onDeath(b, source);
         dm.mode.onDeath(b, source);
+        var previous = dm.participants.get(a.getUUID());
         dm = resume(dm);
+        h.assertTrue(previous.borderSentTo == null, "stale border");
         h.assertTrue(dm.participants.get(a.getUUID()).kills == 1 && dm.mode.result() == null, "score once");
         dm.ticks = 59;
         dm.mode.tick(level);
@@ -82,6 +107,7 @@ public class ModeGameTests {
         dm.ticks = 60;
         dm.mode.tick(level);
         h.assertTrue(!b.isSpectator() && arena.contains(b.blockPosition()) && b.getHealth() == 100, "respawn");
+        h.assertTrue(dm.participants.get(b.getUUID()).borderSentTo == b, "missing respawn border");
         dm.participants.get(a.getUUID()).kills = 30;
         h.assertTrue("mcb_red".equals(dm.mode.result().winner()), "score limit");
         dm.participants.get(a.getUUID()).kills = 0;
@@ -89,6 +115,7 @@ public class ModeGameTests {
         h.assertTrue(dm.mode.result().winner().isEmpty(), "tied at time");
         dm.mode.close();
         var demo = session(h, ModeRegistry.DEMOLITION, a, b);
+        checkBoundary(h, demo, a);
         var mode = (DemolitionMode)demo.mode;
         var site = mode.sites.get(1);
         a.teleportTo(site.getX()+.5,site.getY(),site.getZ()+.5);

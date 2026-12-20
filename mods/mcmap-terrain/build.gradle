@@ -9,7 +9,7 @@ version = '1.0.2-alpha1'
 
 // Forge scans GameTests as part of the mod. Isolate both compiled classes and world.
 if (project.hasProperty('gameTests')) {
-    layout.buildDirectory.set(file('build/gameTests'))
+    layout.buildDirectory.set(file("build/gameTests-${project.version}"))
     sourceSets.main.java.srcDir 'src/gameTest/java'
     sourceSets.main.resources.srcDir 'src/gameTest/resources'
     tasks.named('processResources').configure {

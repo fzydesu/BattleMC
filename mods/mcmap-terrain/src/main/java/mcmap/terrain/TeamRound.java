@@ -100,6 +100,7 @@ abstract class TeamRound implements MatchMode {
             if (!PlayerManager.hasPlayConnection(player)) {
                 if (p.hudPlayer != null) bar.removePlayer(p.hudPlayer);
                 p.hudPlayer = null;
+                p.borderSentTo = null;
                 if (!game.testing && game.ticks >= 0 && ++p.offlineTicks == game.config.disconnectGraceTicks()) {
                     p.eliminated = true;
                     p.respawnAt = -1;
@@ -130,7 +131,13 @@ abstract class TeamRound implements MatchMode {
                 }
                 continue;
             }
-            if (!p.entered || player.serverLevel() != level || !ArenaTerrain.get(level).contains(player.blockPosition())) {
+            var bounds = ArenaTerrain.get(level).bounds();
+            boolean outside = p.entered && player.serverLevel() == level && !bounds.contains(player.blockPosition());
+            if (outside) {
+                player.displayClientMessage(Component.literal("§e已到达战区边界"), true);
+                confine(level, player, bounds);
+            }
+            if (!p.entered || player.serverLevel() != level || !bounds.contains(player.blockPosition())) {
                 var destination = floor(level, bases.get(p.team), player.getDimensions(Pose.STANDING));
                 if (destination == null) {
                     p.eliminated = true;
@@ -142,7 +149,7 @@ abstract class TeamRound implements MatchMode {
                 player.stopRiding();
                 player.setCamera(player);
                 player.setGameMode(GameType.ADVENTURE);
-                var bounds = ArenaTerrain.get(level).bounds();
+                p.borderSentTo = null;
                 float yaw = (float)Math.toDegrees(Math.atan2(destination.getX()+.5-bounds.centerX(),
                     bounds.centerZ()-destination.getZ()-.5));
                 player.teleportTo(level, destination.getX() + .5, destination.getY(), destination.getZ() + .5, yaw, 0);
@@ -161,6 +168,10 @@ abstract class TeamRound implements MatchMode {
                     game.changed();
                 }
             }
+            if (p.borderSentTo != player) {
+                ArenaNetwork.sendArena(player, bounds);
+                p.borderSentTo = player;
+            }
             if (game.ticks % 10 == 0) {
                 ArenaHealth.restoreHunger(player);
                 ArenaWeapons.enforce(player);
@@ -174,6 +185,21 @@ abstract class TeamRound implements MatchMode {
             bar.setName(Component.literal(text));
             bar.setProgress(Math.max(0, Math.min(1, left / (float) total)));
         }
+    }
+
+    // Walks and knockback just past an edge slide back inside, keeping height, view and kit.
+    // A blocked edge or a distant teleport falls through to the checked team spawn above.
+    private static void confine(ServerLevel level, ServerPlayer player, ArenaTerrain.Bounds bounds) {
+        Vec3 from = player.position();
+        double x = net.minecraft.util.Mth.clamp(from.x, bounds.minX() + .5, bounds.maxX() + .5);
+        double z = net.minecraft.util.Mth.clamp(from.z, bounds.minZ() + .5, bounds.maxZ() + .5);
+        if (Math.abs(x - from.x) > 4 || Math.abs(z - from.z) > 4
+                || !level.noCollision(player, player.getBoundingBox().move(x - from.x, 0, z - from.z))) return;
+        player.stopRiding();
+        Vec3 velocity = player.getDeltaMovement();
+        player.teleportTo(level, x, from.y, z, player.getYRot(), player.getXRot());
+        player.setDeltaMovement(x == from.x ? velocity.x : 0, velocity.y, z == from.z ? velocity.z : 0);
+        player.hurtMarked = true;
     }
 
     private static int seconds(int ticks) { return Math.max(0, (ticks + 19) / 20); }
@@ -218,6 +244,8 @@ abstract class TeamRound implements MatchMode {
     @Override public void close() {
         bar.removeAllPlayers();
         for (var p : game.participants.values()) {
+            if (PlayerManager.hasPlayConnection(p.borderSentTo)) ArenaNetwork.sendZone(p.borderSentTo, null);
+            p.borderSentTo = null;
             if (PlayerManager.hasPlayConnection(p.hudPlayer)) sidebar.hide(p.hudPlayer);
         }
         sidebar.clear();
